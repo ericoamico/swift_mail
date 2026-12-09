@@ -21,7 +21,7 @@
                             <ComboBoxItem Content="Abaixo da lista" />
                             <ComboBoxItem Content="Oculto (abrir em janela)" />
                         </ComboBox>
-                        <CheckBox Content="Marcar mensagem como lida ao abrir" IsChecked="{Binding MarkAsReadOnOpen}" Margin="0,8,0,2" />
+                        <CheckBox Content="Marcar mensagem como lida ao abrir (Enter ou duplo clique; apenas selecionar não marca)" IsChecked="{Binding MarkAsReadOnOpen}" Margin="0,8,0,2" />
                         <CheckBox Content="Preferir exibir mensagens como texto simples" IsChecked="{Binding PreferPlainText}" Margin="0,2" />
                         <CheckBox Content="Mostrar notificações do Windows para novas mensagens" IsChecked="{Binding ShowNotifications}" Margin="0,2" />
                         <CheckBox Content="Minimizar para a área de notificação ao fechar a janela" IsChecked="{Binding MinimizeToTray}" Margin="0,2" />

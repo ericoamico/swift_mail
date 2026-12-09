@@ -112,6 +112,11 @@ public class RealServerTests
         await s.OpenFolderAsync(inbox.FullName, false, default);
         await s.DownloadPartAsync(msg.Uid, att.PartSpecifier, ms, default);
         Assert.Equal(payload, System.Text.Encoding.UTF8.GetString(ms.ToArray()));
+
+        // Previewing (body + attachment download) must not mark the message as read on the server: only opening it does.
+        var flags = Assert.Single(await s.FetchFlagsAsync(new[] { msg.Uid }, null, default));
+        Assert.False(flags.Seen);
+        Assert.False((await repo.GetByFolderAsync(inbox.Id, 0, 500)).Single(m => m.Id == msg.Id).IsRead);
     }
 
     [MailServerFact]

@@ -33,7 +33,6 @@ public sealed class MainViewModel : ViewModelBase
     private readonly Announcer _announcer;
     private readonly SqliteDatabase _db;
     private readonly AppPaths _paths;
-    private readonly DispatcherTimer _markReadTimer;
     private readonly DispatcherTimer _refreshTimer;
     private readonly HashSet<long> _foldersToRefresh = new();
     private CancellationTokenSource? _readerCts;
@@ -75,8 +74,6 @@ public sealed class MainViewModel : ViewModelBase
         Search = new SearchFiltersViewModel();
         _readingPane = settings.Current.ReadingPane;
 
-        _markReadTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) };
-        _markReadTimer.Tick += async (_, _) => { _markReadTimer.Stop(); await MarkCurrentAsReadAsync(); };
         _refreshTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };
         _refreshTimer.Tick += async (_, _) => { _refreshTimer.Stop(); await ApplyPendingRefreshAsync(); };
 
@@ -149,7 +146,7 @@ public sealed class MainViewModel : ViewModelBase
         set
         {
             if (!Set(ref _selectedMessage, value)) return;
-            _markReadTimer.Stop();
+            // Selecting (focus) only previews; the message is marked as read when opened (Enter / double-click).
             if (ReadingPane != ReadingPanePosition.Hidden) _ = LoadReaderAsync(false);
             else Reader.Content = null;
         }
@@ -573,7 +570,6 @@ public sealed class MainViewModel : ViewModelBase
             if (cts.IsCancellationRequested) return;
             Reader.Content = content;
             item.Update(content.Message);
-            if (_settings.Current.MarkAsReadOnOpen && !content.Message.IsRead) _markReadTimer.Start();
         }
         catch (OperationCanceledException) { }
         catch (MailException ex)
@@ -590,7 +586,7 @@ public sealed class MainViewModel : ViewModelBase
         }
     }
 
-    /// <summary>Enter on the list: ensure the content is loaded, mark as read and move focus to the reader.</summary>
+    /// <summary>Enter or double-click on the list: load the content, mark as read (if enabled) and move focus to the reader.</summary>
     public async Task OpenSelectedAsync()
     {
         if (SelectedMessage is null) return;
@@ -605,7 +601,7 @@ public sealed class MainViewModel : ViewModelBase
             OpenMessageWindowRequested?.Invoke(this, EventArgs.Empty);
         }
         else if (Reader.Content?.Message.Id != SelectedMessage.Id) await LoadReaderAsync(false);
-        await MarkCurrentAsReadAsync();
+        if (_settings.Current.MarkAsReadOnOpen) await MarkCurrentAsReadAsync();
         FocusReaderRequested?.Invoke(this, EventArgs.Empty);
     }
 
