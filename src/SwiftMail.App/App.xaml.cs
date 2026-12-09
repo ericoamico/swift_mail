@@ -386,7 +386,24 @@ public partial class App : Application
     protected override void OnExit(ExitEventArgs e)
     {
         _singleInstance?.Dispose();
-        _services?.Dispose();
+        var services = _services;
+        _services = null;
+        if (services is not null)
+        {
+            // UI-bound services first, on the UI thread (idempotent: the container's later Dispose call is a no-op).
+            try { services.GetService<TrayNotificationService>()?.Dispose(); } catch (Exception ex) { _log?.LogWarning(ex, "Erro ao remover ícone da bandeja"); }
+            // Sync and the IMAP pool only support asynchronous disposal (they close network sessions); a synchronous
+            // Dispose() of the container throws. Dispose off the UI thread and give up after a few seconds.
+            try
+            {
+                if (!Task.Run(() => services.DisposeAsync().AsTask()).Wait(TimeSpan.FromSeconds(5)))
+                    _log?.LogWarning("Encerramento dos serviços excedeu o tempo limite");
+            }
+            catch (Exception ex)
+            {
+                _log?.LogWarning(ex, "Erro ao liberar serviços no encerramento");
+            }
+        }
         base.OnExit(e);
     }
 }
