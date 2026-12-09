@@ -1,0 +1,94 @@
+<UserControl x:Class="SwiftMail.App.Controls.MessageReader"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             AutomationProperties.Name="Painel de leitura">
+    <Grid>
+        <TextBlock Text="{Binding Reader.EmptyText}" HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" Margin="20"
+                   TextAlignment="Center" AutomationProperties.LiveSetting="Polite" x:Name="EmptyText" />
+        <DockPanel x:Name="ContentPanel" Visibility="{Binding Reader.HasMessage, Converter={StaticResource BoolToVis}}" Margin="6,4">
+            <Grid DockPanel.Dock="Top" x:Name="Headers">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition />
+                </Grid.RowDefinitions>
+                <Grid.Resources>
+                    <Style TargetType="TextBox">
+                        <Setter Property="IsReadOnly" Value="True" />
+                        <Setter Property="IsReadOnlyCaretVisible" Value="True" />
+                        <Setter Property="BorderThickness" Value="0" />
+                        <Setter Property="Background" Value="Transparent" />
+                        <Setter Property="TextWrapping" Value="Wrap" />
+                        <Setter Property="Margin" Value="0,1" />
+                    </Style>
+                    <Style TargetType="Label">
+                        <Setter Property="Padding" Value="0,1,8,1" />
+                        <Setter Property="FontWeight" Value="SemiBold" />
+                    </Style>
+                </Grid.Resources>
+                <Label Content="Assunto:" Target="{Binding ElementName=SubjectBox}" />
+                <TextBox x:Name="SubjectBox" Grid.Column="1" Text="{Binding Reader.Subject, Mode=OneWay}" FontSize="15" FontWeight="SemiBold" AutomationProperties.Name="Assunto" />
+                <Label Grid.Row="1" Content="De:" Target="{Binding ElementName=FromBox}" />
+                <TextBox x:Name="FromBox" Grid.Row="1" Grid.Column="1" Text="{Binding Reader.From, Mode=OneWay}" AutomationProperties.Name="De" />
+                <Label Grid.Row="2" Content="Para:" Target="{Binding ElementName=ToBox}" />
+                <TextBox x:Name="ToBox" Grid.Row="2" Grid.Column="1" Text="{Binding Reader.To, Mode=OneWay}" AutomationProperties.Name="Para" />
+                <Label Grid.Row="3" Content="Cc:" Target="{Binding ElementName=CcBox}" Visibility="{Binding Reader.HasCc, Converter={StaticResource BoolToVis}}" />
+                <TextBox x:Name="CcBox" Grid.Row="3" Grid.Column="1" Text="{Binding Reader.Cc, Mode=OneWay}" AutomationProperties.Name="Cópia (Cc)"
+                         Visibility="{Binding Reader.HasCc, Converter={StaticResource BoolToVis}}" />
+                <Label Grid.Row="4" Content="Cco:" Target="{Binding ElementName=BccBox}" Visibility="{Binding Reader.HasBcc, Converter={StaticResource BoolToVis}}" />
+                <TextBox x:Name="BccBox" Grid.Row="4" Grid.Column="1" Text="{Binding Reader.Bcc, Mode=OneWay}" AutomationProperties.Name="Cópia oculta (Cco)"
+                         Visibility="{Binding Reader.HasBcc, Converter={StaticResource BoolToVis}}" />
+                <Label Grid.Row="5" Content="Data:" Target="{Binding ElementName=DateBox}" />
+                <TextBox x:Name="DateBox" Grid.Row="5" Grid.Column="1" Text="{Binding Reader.DateText, Mode=OneWay}" AutomationProperties.Name="Data" />
+            </Grid>
+
+            <WrapPanel DockPanel.Dock="Top" Margin="0,4">
+                <Button Content="Responder" Command="{Binding ReplyCommand}" />
+                <Button Content="Responder a todos" Command="{Binding ReplyAllCommand}" />
+                <Button Content="Encaminhar" Command="{Binding ForwardCommand}" />
+                <Button Content="{Binding Reader.ViewToggleText}" Command="{Binding ToggleReaderViewCommand}" />
+                <Button Content="Salvar remetente nos contatos" Command="{Binding SaveSenderContactCommand}" />
+            </WrapPanel>
+
+            <Border DockPanel.Dock="Top" BorderThickness="1" Padding="6" Margin="0,2" BorderBrush="{DynamicResource {x:Static SystemColors.ActiveBorderBrushKey}}"
+                    Visibility="{Binding Reader.HasBlockedContent, Converter={StaticResource BoolToVis}}">
+                <StackPanel>
+                    <TextBlock TextWrapping="Wrap" Text="Imagens e conteúdos externos foram bloqueados para proteger sua privacidade (evita rastreamento de leitura)." />
+                    <WrapPanel Margin="0,4,0,0">
+                        <Button Content="Carregar imagens desta mensagem" Command="{Binding LoadRemoteImagesCommand}" />
+                        <Button Content="Sempre carregar deste remetente" Command="{Binding TrustSenderCommand}" />
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+
+            <DockPanel DockPanel.Dock="Top" Margin="0,2" Visibility="{Binding Reader.HasAttachments, Converter={StaticResource BoolToVis}}">
+                <Label DockPanel.Dock="Top" Content="{Binding Reader.AttachmentsLabel}" Target="{Binding ElementName=AttachmentList}" Padding="0,2" FontWeight="SemiBold" />
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
+                    <Button Content="Abrir" Command="{Binding OpenAttachmentCommand}" CommandParameter="{Binding SelectedItem, ElementName=AttachmentList}" />
+                    <Button Content="Salvar como…" Command="{Binding SaveAttachmentCommand}" CommandParameter="{Binding SelectedItem, ElementName=AttachmentList}" />
+                </StackPanel>
+                <ListBox x:Name="AttachmentList" ItemsSource="{Binding Reader.Attachments}" MaxHeight="90" AutomationProperties.Name="Anexos"
+                         AutomationProperties.HelpText="Enter abre o anexo selecionado." KeyDown="AttachmentList_KeyDown" Margin="0,0,6,0">
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem">
+                            <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}" />
+                        </Style>
+                    </ListBox.ItemContainerStyle>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding}" />
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
+
+            <Grid>
+                <TextBox x:Name="PlainBody" Text="{Binding Reader.PlainText, Mode=OneWay}" IsReadOnly="True" IsReadOnlyCaretVisible="True" TextWrapping="Wrap"
+                         VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Corpo da mensagem" FontFamily="Segoe UI" />
+                <ContentControl x:Name="WebHost" Focusable="False" />
+            </Grid>
+        </DockPanel>
+    </Grid>
+</UserControl>

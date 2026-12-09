@@ -1,0 +1,19 @@
+# Build output
+bin/
+obj/
+artifacts/
+publish/
+*.user
+*.suo
+.vs/
+.idea/
+*.swp
+TestResults/
+
+# Local data and secrets — never commit
+oauth-clients.json
+*.env
+*.pfx
+*.p12
+*.key
+swiftmail.db*

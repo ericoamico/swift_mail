@@ -1,0 +1,38 @@
+<UserControl x:Class="SwiftMail.App.Controls.ContactsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             AutomationProperties.Name="Catálogo de endereços">
+    <DockPanel Margin="6">
+        <TextBlock DockPanel.Dock="Top" Text="Catálogo de endereços" Style="{StaticResource SectionHeader}" />
+        <DockPanel DockPanel.Dock="Top" Margin="0,4">
+            <Label Content="_Pesquisar contatos:" Target="{Binding ElementName=SearchBox}" Padding="0,2,6,2" VerticalAlignment="Center" />
+            <TextBox x:Name="SearchBox" Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Pesquisar contatos"
+                     AutomationProperties.HelpText="Digite nome, e-mail ou empresa. Seta para baixo vai para a lista." PreviewKeyDown="SearchBox_PreviewKeyDown" />
+        </DockPanel>
+        <WrapPanel DockPanel.Dock="Top" Margin="0,2">
+            <Button Content="_Novo contato" Command="{Binding NewCommand}" />
+            <Button Content="_Editar" Command="{Binding EditCommand}" />
+            <Button Content="E_xcluir" Command="{Binding DeleteCommand}" />
+            <Button Content="Escre_ver e-mail" Command="{Binding WriteCommand}" />
+            <Button Content="_Importar (CSV/vCard)…" Command="{Binding ImportCommand}" />
+            <Button Content="Exp_ortar…" Command="{Binding ExportCommand}" />
+        </WrapPanel>
+        <TextBlock DockPanel.Dock="Bottom" Text="{Binding Status}" Margin="0,4,0,0" AutomationProperties.LiveSetting="Polite" />
+        <ListView x:Name="ContactList" ItemsSource="{Binding Items}" SelectedItem="{Binding Selected}" AutomationProperties.Name="Contatos"
+                  AutomationProperties.HelpText="Enter edita o contato, Delete exclui." KeyDown="ContactList_KeyDown" MouseDoubleClick="ContactList_MouseDoubleClick">
+            <ListView.ItemContainerStyle>
+                <Style TargetType="ListViewItem">
+                    <Setter Property="AutomationProperties.Name" Value="{Binding}" />
+                </Style>
+            </ListView.ItemContainerStyle>
+            <ListView.View>
+                <GridView>
+                    <GridViewColumn Header="Nome" DisplayMemberBinding="{Binding Name}" Width="200" />
+                    <GridViewColumn Header="E-mail" DisplayMemberBinding="{Binding Email}" Width="240" />
+                    <GridViewColumn Header="Empresa" DisplayMemberBinding="{Binding Company}" Width="140" />
+                    <GridViewColumn Header="Telefone" DisplayMemberBinding="{Binding Phone}" Width="120" />
+                </GridView>
+            </ListView.View>
+        </ListView>
+    </DockPanel>
+</UserControl>

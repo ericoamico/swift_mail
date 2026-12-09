@@ -1,0 +1,157 @@
+<Window x:Class="SwiftMail.App.Views.AccountEditorWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="{Binding Title}" Width="620" SizeToContent="Height" MaxHeight="900" ResizeMode="CanResizeWithGrip"
+        Icon="/Resources/SwiftMail.png" WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+    <DockPanel Margin="12">
+        <StackPanel DockPanel.Dock="Bottom">
+            <TextBlock Text="{Binding Error}" Style="{StaticResource ErrorText}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" AutomationProperties.Name="Erro" />
+            <TextBlock Text="{Binding Status}" TextWrapping="Wrap" Margin="0,4" AutomationProperties.LiveSetting="Polite" AutomationProperties.Name="Status" />
+            <WrapPanel HorizontalAlignment="Right" Margin="0,6,0,0">
+                <Button Content="_Voltar" Command="{Binding BackCommand}" Visibility="{Binding IsNew, Converter={StaticResource BoolToVis}}" />
+                <Button Content="Cance_lar operação" Command="{Binding CancelCommand}" />
+                <Button Content="_Testar conexão" Command="{Binding TestCommand}" Visibility="{Binding IsManualStep, Converter={StaticResource BoolToVis}}" />
+                <Button Content="_Salvar" Command="{Binding SaveCommand}" IsDefault="True" x:Name="SaveButton" Visibility="Collapsed" />
+                <Button Content="Fechar" IsCancel="True" Click="Close_Click" />
+            </WrapPanel>
+        </StackPanel>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+            <StackPanel>
+                <!-- Step 1: e-mail address -->
+                <StackPanel Visibility="{Binding IsEmailStep, Converter={StaticResource BoolToVis}}">
+                    <TextBlock Text="Adicionar uma conta de e-mail" Style="{StaticResource SectionHeader}" />
+                    <TextBlock TextWrapping="Wrap" Margin="0,4,0,8"
+                               Text="Informe seu endereço de e-mail. O SwiftMail procurará as configurações do servidor (lista de provedores conhecidos, autoconfiguração, Autodiscover e DNS). Você poderá revisar tudo antes de salvar." />
+                    <Label Content="_Endereço de e-mail:" Target="{Binding ElementName=EmailBox}" Style="{StaticResource FieldLabel}" />
+                    <TextBox x:Name="EmailBox" Text="{Binding EmailAddress, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Endereço de e-mail" />
+                    <Label Content="_Nome de exibição da conta (opcional):" Target="{Binding ElementName=NameBox1}" Style="{StaticResource FieldLabel}" />
+                    <TextBox x:Name="NameBox1" Text="{Binding DisplayName, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Nome de exibição da conta" />
+                    <WrapPanel Margin="0,10,0,0">
+                        <Button Content="_Continuar" Command="{Binding DiscoverCommand}" IsDefault="{Binding IsEmailStep}" />
+                        <Button Content="Configurar _manualmente" Command="{Binding ManualCommand}" />
+                    </WrapPanel>
+                </StackPanel>
+
+                <!-- Step 2: authentication -->
+                <StackPanel Visibility="{Binding IsAuthStep, Converter={StaticResource BoolToVis}}">
+                    <TextBlock Text="Autenticação" Style="{StaticResource SectionHeader}" />
+                    <TextBox Text="{Binding DiscoverySummary, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" BorderThickness="0" Background="Transparent" Margin="0,4,0,8"
+                             AutomationProperties.Name="Configuração encontrada" IsReadOnlyCaretVisible="True" x:Name="SummaryBox" />
+                    <Label Content="_Método de autenticação:" Target="{Binding ElementName=AuthBox1}" Style="{StaticResource FieldLabel}" />
+                    <ComboBox x:Name="AuthBox1" SelectedIndex="{Binding AuthMethodIndex}" AutomationProperties.Name="Método de autenticação">
+                        <ComboBoxItem Content="Senha (ou senha de aplicativo)" />
+                        <ComboBoxItem Content="OAuth 2.0 (entrar pelo navegador)" />
+                    </ComboBox>
+                    <StackPanel Visibility="{Binding UsesPassword, Converter={StaticResource BoolToVis}}">
+                        <Label Content="_Senha:" Target="{Binding ElementName=PasswordBox1}" Style="{StaticResource FieldLabel}" />
+                        <PasswordBox x:Name="PasswordBox1" AutomationProperties.Name="Senha" PasswordChanged="Password_Changed" />
+                        <TextBlock TextWrapping="Wrap" Margin="0,4" Text="Alguns provedores exigem uma 'senha de aplicativo' quando a verificação em duas etapas está ativa. A senha é guardada criptografada (Windows DPAPI)." />
+                    </StackPanel>
+                    <StackPanel Visibility="{Binding UsesOAuth, Converter={StaticResource BoolToVis}}">
+                        <Label Content="_Provedor OAuth:" Target="{Binding ElementName=ProviderBox1}" Style="{StaticResource FieldLabel}" />
+                        <ComboBox x:Name="ProviderBox1" ItemsSource="{Binding OAuthProviders}" SelectedItem="{Binding SelectedOAuthProvider}" DisplayMemberPath="DisplayName"
+                                  AutomationProperties.Name="Provedor OAuth" />
+                        <TextBlock Text="{Binding OAuthHelp}" TextWrapping="Wrap" Margin="0,4" Style="{StaticResource ErrorText}" />
+                        <Button Content="_Entrar com o provedor (abre o navegador)" Command="{Binding SignInCommand}" HorizontalAlignment="Left" Margin="0,6" />
+                        <TextBlock Text="{Binding OAuthStatus}" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <Button Content="Revisar configurações dos _servidores" Command="{Binding ManualCommand}" HorizontalAlignment="Left" Margin="0,10,0,0" />
+                </StackPanel>
+
+                <!-- Step 3: full settings -->
+                <StackPanel Visibility="{Binding IsManualStep, Converter={StaticResource BoolToVis}}">
+                    <TextBlock Text="Configurações da conta" Style="{StaticResource SectionHeader}" />
+                    <Grid Margin="0,4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition />
+                        </Grid.RowDefinitions>
+                        <Label Content="_E-mail:" Target="{Binding ElementName=EmailBox2}" Style="{StaticResource FieldLabel}" />
+                        <TextBox x:Name="EmailBox2" Grid.Column="1" Text="{Binding EmailAddress, UpdateSourceTrigger=PropertyChanged}" Margin="0,2" AutomationProperties.Name="Endereço de e-mail" />
+                        <Label Grid.Row="1" Content="Nome da _conta:" Target="{Binding ElementName=NameBox2}" Style="{StaticResource FieldLabel}" />
+                        <TextBox x:Name="NameBox2" Grid.Row="1" Grid.Column="1" Text="{Binding DisplayName, UpdateSourceTrigger=PropertyChanged}" Margin="0,2" AutomationProperties.Name="Nome de exibição da conta" />
+                        <Label Grid.Row="2" Content="Nome do _remetente:" Target="{Binding ElementName=SenderBox}" Style="{StaticResource FieldLabel}" />
+                        <TextBox x:Name="SenderBox" Grid.Row="2" Grid.Column="1" Text="{Binding SenderName, UpdateSourceTrigger=PropertyChanged}" Margin="0,2" AutomationProperties.Name="Nome do remetente" />
+                        <Label Grid.Row="3" Content="_Autenticação:" Target="{Binding ElementName=AuthBox2}" Style="{StaticResource FieldLabel}" />
+                        <ComboBox x:Name="AuthBox2" Grid.Row="3" Grid.Column="1" SelectedIndex="{Binding AuthMethodIndex}" Margin="0,2" AutomationProperties.Name="Método de autenticação">
+                            <ComboBoxItem Content="Senha (ou senha de aplicativo)" />
+                            <ComboBoxItem Content="OAuth 2.0 (entrar pelo navegador)" />
+                        </ComboBox>
+                    </Grid>
+                    <StackPanel Visibility="{Binding UsesPassword, Converter={StaticResource BoolToVis}}">
+                        <Label Content="Se_nha:" Target="{Binding ElementName=PasswordBox2}" Style="{StaticResource FieldLabel}" />
+                        <PasswordBox x:Name="PasswordBox2" AutomationProperties.Name="Senha" AutomationProperties.HelpText="Em contas existentes, deixe em branco para manter a senha atual." PasswordChanged="Password_Changed" />
+                    </StackPanel>
+                    <StackPanel Visibility="{Binding UsesOAuth, Converter={StaticResource BoolToVis}}">
+                        <Label Content="_Provedor OAuth:" Target="{Binding ElementName=ProviderBox2}" Style="{StaticResource FieldLabel}" />
+                        <ComboBox x:Name="ProviderBox2" ItemsSource="{Binding OAuthProviders}" SelectedItem="{Binding SelectedOAuthProvider}" DisplayMemberPath="DisplayName" AutomationProperties.Name="Provedor OAuth" />
+                        <TextBlock Text="{Binding OAuthHelp}" TextWrapping="Wrap" Margin="0,4" Style="{StaticResource ErrorText}" />
+                        <WrapPanel Margin="0,4">
+                            <Button Content="Entrar com o provedor" Command="{Binding SignInCommand}" Visibility="{Binding IsNew, Converter={StaticResource BoolToVis}}" />
+                            <Button Content="Reautori_zar" Command="{Binding ReauthorizeCommand}" />
+                            <Button Content="_Desconectar (revogar acesso)" Command="{Binding DisconnectCommand}" />
+                        </WrapPanel>
+                        <TextBlock Text="{Binding OAuthStatus}" TextWrapping="Wrap" />
+                    </StackPanel>
+
+                    <GroupBox Header="Recebimento (IMAP)" Margin="0,8,0,0">
+                        <Grid Margin="4">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="80" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions><RowDefinition /><RowDefinition /><RowDefinition /></Grid.RowDefinitions>
+                            <Label Content="Ser_vidor IMAP:" Target="{Binding ElementName=ImapHostBox}" Style="{StaticResource FieldLabel}" />
+                            <TextBox x:Name="ImapHostBox" Grid.Column="1" Text="{Binding ImapHost, UpdateSourceTrigger=PropertyChanged}" Margin="0,2" AutomationProperties.Name="Servidor IMAP" />
+                            <Label Grid.Column="2" Content="Porta:" Target="{Binding ElementName=ImapPortBox}" Style="{StaticResource FieldLabel}" Margin="8,0,0,0" />
+                            <TextBox x:Name="ImapPortBox" Grid.Column="3" Text="{Binding ImapPort, UpdateSourceTrigger=PropertyChanged}" Margin="0,2" AutomationProperties.Name="Porta IMAP" />
+                            <Label Grid.Row="1" Content="Segurança:" Target="{Binding ElementName=ImapSecBox}" Style="{StaticResource FieldLabel}" />
+                            <ComboBox x:Name="ImapSecBox" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" SelectedIndex="{Binding ImapSecurityIndex}" Margin="0,2" AutomationProperties.Name="Segurança IMAP">
+                                <ComboBoxItem Content="SSL/TLS (conexão segura desde o início — normalmente porta 993)" />
+                                <ComboBoxItem Content="STARTTLS (obrigatório — normalmente porta 143)" />
+                            </ComboBox>
+                            <Label Grid.Row="2" Content="_Usuário IMAP:" Target="{Binding ElementName=ImapUserBox}" Style="{StaticResource FieldLabel}" />
+                            <TextBox x:Name="ImapUserBox" Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="3" Text="{Binding ImapUsername, UpdateSourceTrigger=PropertyChanged}" Margin="0,2" AutomationProperties.Name="Usuário IMAP" />
+                        </Grid>
+                    </GroupBox>
+                    <GroupBox Header="Envio (SMTP)" Margin="0,8,0,0">
+                        <Grid Margin="4">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="80" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /></Grid.RowDefinitions>
+                            <Label Content="Servidor SM_TP:" Target="{Binding ElementName=SmtpHostBox}" Style="{StaticResource FieldLabel}" />
+                            <TextBox x:Name="SmtpHostBox" Grid.Column="1" Text="{Binding SmtpHost, UpdateSourceTrigger=PropertyChanged}" Margin="0,2" AutomationProperties.Name="Servidor SMTP" />
+                            <Label Grid.Column="2" Content="Porta:" Target="{Binding ElementName=SmtpPortBox}" Style="{StaticResource FieldLabel}" Margin="8,0,0,0" />
+                            <TextBox x:Name="SmtpPortBox" Grid.Column="3" Text="{Binding SmtpPort, UpdateSourceTrigger=PropertyChanged}" Margin="0,2" AutomationProperties.Name="Porta SMTP" />
+                            <Label Grid.Row="1" Content="Segurança:" Target="{Binding ElementName=SmtpSecBox}" Style="{StaticResource FieldLabel}" />
+                            <ComboBox x:Name="SmtpSecBox" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" SelectedIndex="{Binding SmtpSecurityIndex}" Margin="0,2" AutomationProperties.Name="Segurança SMTP">
+                                <ComboBoxItem Content="SSL/TLS (conexão segura desde o início — normalmente porta 465)" />
+                                <ComboBoxItem Content="STARTTLS (obrigatório — normalmente porta 587)" />
+                            </ComboBox>
+                            <Label Grid.Row="2" Content="Usuário SMTP:" Target="{Binding ElementName=SmtpUserBox}" Style="{StaticResource FieldLabel}" />
+                            <TextBox x:Name="SmtpUserBox" Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="3" Text="{Binding SmtpUsername, UpdateSourceTrigger=PropertyChanged}" Margin="0,2" AutomationProperties.Name="Usuário SMTP" />
+                            <CheckBox Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="3" Content="O servidor SMTP exige autenticação" IsChecked="{Binding SmtpRequiresAuth}" Margin="0,4" />
+                        </Grid>
+                    </GroupBox>
+                    <GroupBox Header="Sincronização e envio" Margin="0,8,0,0">
+                        <StackPanel Margin="4">
+                            <CheckBox Content="Conta ati_va (sincronizar)" IsChecked="{Binding IsEnabled}" Margin="0,2" />
+                            <CheckBox Content="O servidor salva automaticamente uma cópia das mensagens enviadas (ex.: Gmail)" IsChecked="{Binding ServerSavesSentCopy}" Margin="0,2" />
+                            <StackPanel Orientation="Horizontal" Margin="0,4">
+                                <Label Content="_Intervalo de sincronização (minutos):" Target="{Binding ElementName=IntervalBox}" Padding="0,2,6,2" />
+                                <TextBox x:Name="IntervalBox" Width="60" Text="{Binding SyncIntervalMinutes, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Intervalo de sincronização em minutos" />
+                            </StackPanel>
+                            <Label Content="Assin_atura:" Target="{Binding ElementName=SignatureBox}" Style="{StaticResource FieldLabel}" />
+                            <TextBox x:Name="SignatureBox" Text="{Binding Signature, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" Height="60" TextWrapping="Wrap"
+                                     VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Assinatura" />
+                        </StackPanel>
+                    </GroupBox>
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</Window>

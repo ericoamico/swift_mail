@@ -1,0 +1,35 @@
+<Window x:Class="SwiftMail.App.Views.AccountsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Contas — SwiftMail" Width="720" Height="420" MinWidth="480" MinHeight="300"
+        Icon="/Resources/SwiftMail.png" WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+    <DockPanel Margin="10">
+        <TextBlock DockPanel.Dock="Top" Text="Contas de e-mail" Style="{StaticResource SectionHeader}" />
+        <TextBlock DockPanel.Dock="Bottom" x:Name="StatusText" Margin="0,6,0,0" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+        <StackPanel DockPanel.Dock="Right" Margin="8,0,0,0">
+            <Button Content="_Adicionar…" Click="Add_Click" />
+            <Button Content="_Editar…" Click="Edit_Click" x:Name="EditButton" />
+            <Button Content="Definir como _padrão" Click="Default_Click" x:Name="DefaultButton" />
+            <Button Content="_Sincronizar agora" Click="Sync_Click" x:Name="SyncButton" />
+            <Button Content="Sincronizar _todas" Click="SyncAll_Click" />
+            <Button Content="_Remover…" Click="Remove_Click" x:Name="RemoveButton" />
+            <Button Content="Fechar" IsCancel="True" Click="Close_Click" Margin="2,16,2,2" />
+        </StackPanel>
+        <ListView x:Name="AccountList" AutomationProperties.Name="Contas" SelectionMode="Single" SelectionChanged="AccountList_SelectionChanged"
+                  MouseDoubleClick="Edit_Click" KeyDown="AccountList_KeyDown">
+            <ListView.ItemContainerStyle>
+                <Style TargetType="ListViewItem">
+                    <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}" />
+                </Style>
+            </ListView.ItemContainerStyle>
+            <ListView.View>
+                <GridView>
+                    <GridViewColumn Header="Conta" DisplayMemberBinding="{Binding Name}" Width="200" />
+                    <GridViewColumn Header="E-mail" DisplayMemberBinding="{Binding Email}" Width="200" />
+                    <GridViewColumn Header="Padrão" DisplayMemberBinding="{Binding DefaultText}" Width="60" />
+                    <GridViewColumn Header="Status" DisplayMemberBinding="{Binding StatusText}" Width="200" />
+                </GridView>
+            </ListView.View>
+        </ListView>
+    </DockPanel>
+</Window>
