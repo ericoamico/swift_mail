@@ -5,6 +5,7 @@
     <Project Path="src/SwiftMail.Infrastructure/SwiftMail.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/SwiftMail.Tests.App/SwiftMail.Tests.App.csproj" />
     <Project Path="tests/SwiftMail.Tests.Integration/SwiftMail.Tests.Integration.csproj" />
     <Project Path="tests/SwiftMail.Tests.Unit/SwiftMail.Tests.Unit.csproj" />
   </Folder>

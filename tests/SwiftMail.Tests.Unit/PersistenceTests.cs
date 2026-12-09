@@ -37,6 +37,38 @@ public class PersistenceTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task DatabaseFromNewerVersion_IsRefused_NotDowngraded()
+    {
+        await using (var conn = await _t.Db.OpenAsync())
+            await conn.ExecuteAsync($"PRAGMA user_version = {Migrations.LatestVersion + 1}");
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => _t.Db.InitializeAsync());
+        Assert.Contains("versão mais nova", ex.Message);
+    }
+
+    [Fact]
+    public async Task BackupBeforeMigration_IsCompleteCopy_AndOldOnesArePruned()
+    {
+        var a = await _t.AddAccountAsync();
+        var paths = new List<string>();
+        await using (var conn = await _t.Db.OpenAsync())
+        {
+            for (var i = 0; i < 5; i++)
+            {
+                paths.Add(_t.Db.BackupBeforeMigration(conn, 1));
+                await Task.Delay(1100); // distinct timestamps in the file name
+            }
+        }
+        var remaining = Directory.GetFiles(Path.Combine(_t.Directory, "backups"), "pre-migracao-v*.db");
+        Assert.Equal(3, remaining.Length);
+        Assert.Contains(paths[^1], remaining);
+        Assert.DoesNotContain(paths[0], remaining);
+        var copy = new SqliteDatabase(paths[^1]);
+        await using var c = await copy.OpenAsync();
+        Assert.Equal(a.EmailAddress, await c.ExecuteScalarAsync<string>("SELECT EmailAddress FROM Accounts WHERE Id = @Id", new { a.Id }));
+        Assert.Equal(Migrations.LatestVersion, await c.ExecuteScalarAsync<long>("PRAGMA user_version"));
+    }
+
+    [Fact]
     public async Task DeletingAccount_CascadesToFoldersMessagesAndIndex()
     {
         var a = await _t.AddAccountAsync();

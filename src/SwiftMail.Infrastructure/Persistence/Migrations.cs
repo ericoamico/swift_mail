@@ -192,6 +192,7 @@ public static class Migrations
 
     public static int LatestVersion => Steps[^1].Version;
 
+    /// <summary>Applies every pending step, each in its own transaction.</summary>
     public static void Apply(SqliteConnection connection)
     {
         var current = connection.ExecuteScalar<long>("PRAGMA user_version;");

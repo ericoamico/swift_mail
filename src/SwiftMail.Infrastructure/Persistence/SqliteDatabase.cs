@@ -59,7 +59,35 @@ public sealed class SqliteDatabase
         if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
         await using var connection = await OpenAsync(ct).ConfigureAwait(false);
         await connection.ExecuteAsync("PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL;").ConfigureAwait(false);
+        var current = await connection.ExecuteScalarAsync<long>("PRAGMA user_version;").ConfigureAwait(false);
+        if (current > Migrations.LatestVersion)
+            throw new InvalidOperationException(
+                $"O banco de dados foi criado por uma versão mais nova do SwiftMail (esquema {current}; esta versão conhece até {Migrations.LatestVersion}). Atualize o SwiftMail.");
+        if (current > 0 && current < Migrations.LatestVersion)
+            LastMigrationBackup = BackupBeforeMigration(connection, current);
         Migrations.Apply(connection);
+    }
+
+    /// <summary>Path of the copy taken before the last schema upgrade, if one was needed.</summary>
+    public string? LastMigrationBackup { get; private set; }
+
+    private const int MigrationBackupsToKeep = 3;
+
+    internal string BackupBeforeMigration(SqliteConnection connection, long fromVersion)
+    {
+        var dir = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(_path))!, "backups");
+        Directory.CreateDirectory(dir);
+        var target = Path.Combine(dir, $"pre-migracao-v{fromVersion}-{DateTime.UtcNow:yyyyMMddHHmmss}.db");
+        using (var dest = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = target, Pooling = false }.ToString()))
+        {
+            dest.Open();
+            connection.BackupDatabase(dest);
+        }
+        foreach (var old in Directory.GetFiles(dir, "pre-migracao-v*.db").OrderByDescending(File.GetCreationTimeUtc).ThenByDescending(f => f).Skip(MigrationBackupsToKeep))
+        {
+            try { File.Delete(old); } catch (IOException) { }
+        }
+        return target;
     }
 
     /// <summary>Consistent online backup using the SQLite backup API.</summary>

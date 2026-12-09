@@ -1,0 +1,58 @@
+name: Release
+
+# Every push to main is tested and, if green, published as a GitHub Release containing a single self-contained
+# SwiftMail.exe plus its SHA-256 checksum. The in-app updater downloads the newest release and verifies that checksum.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Versão
+        id: version
+        shell: bash
+        run: echo "version=1.0.${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+      - name: Testes
+        run: |
+          dotnet build SwiftMail.slnx -c Release
+          dotnet test tests/SwiftMail.Tests.Unit -c Release --no-build
+          dotnet test tests/SwiftMail.Tests.App -c Release --no-build
+      - name: Publicar SwiftMail.exe (self-contained, arquivo único)
+        run: dotnet publish src/SwiftMail.App -c Release -r win-x64 -p:Version=${{ steps.version.outputs.version }} -o dist
+      - name: Checksum SHA-256
+        shell: bash
+        run: |
+          cd dist
+          test -f SwiftMail.exe
+          sha256sum SwiftMail.exe | awk '{print $1"  SwiftMail.exe"}' > SwiftMail.exe.sha256
+          cat SwiftMail.exe.sha256
+          ls -la
+      - name: Criar release no GitHub
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          v=${{ steps.version.outputs.version }}
+          gh release create "v$v" dist/SwiftMail.exe dist/SwiftMail.exe.sha256 \
+            --repo "${{ github.repository }}" \
+            --target "${{ github.sha }}" \
+            --title "SwiftMail $v" \
+            --notes "Versão $v gerada automaticamente a partir de ${{ github.sha }}. Baixe SwiftMail.exe (Windows 10/11 x64). O SwiftMail se atualiza sozinho a partir desta página, verificando o SHA-256."

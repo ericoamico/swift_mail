@@ -10,6 +10,8 @@
     <Copyright>SwiftMail contributors</Copyright>
     <!-- Overridden by CI with -p:Version=x.y.z -->
     <Version>1.0.0</Version>
+    <!-- Symbols embedded in each assembly (keeps the single-file publish free of loose .pdb files). -->
+    <DebugType>embedded</DebugType>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
   </PropertyGroup>
 </Project>

@@ -63,12 +63,12 @@ public static class FlowDocumentHtml
 
     private static void WriteInline(StringBuilder sb, Inline inline)
     {
-        // Only locally applied formatting is emitted: nested elements inherit from their parent tag in HTML too.
+        // Bold/Italic/Underline elements carry their style as metadata defaults; other formatting is emitted only when set locally: nested elements inherit from their parent tag in HTML too.
         var open = new List<string>();
-        if (inline.ReadLocalValue(TextElement.FontWeightProperty) is FontWeight fw && fw >= FontWeights.SemiBold) open.Add("b");
-        if (inline.ReadLocalValue(TextElement.FontStyleProperty) is FontStyle fs && fs == FontStyles.Italic) open.Add("i");
-        if (inline is not Hyperlink && inline.ReadLocalValue(Inline.TextDecorationsProperty) is TextDecorationCollection td
-            && td.Any(d => d.Location == TextDecorationLocation.Underline)) open.Add("u");
+        if (inline is Bold || (inline.ReadLocalValue(TextElement.FontWeightProperty) is FontWeight fw && fw >= FontWeights.SemiBold)) open.Add("b");
+        if (inline is Italic || (inline.ReadLocalValue(TextElement.FontStyleProperty) is FontStyle fs && fs == FontStyles.Italic)) open.Add("i");
+        if (inline is Underline || (inline is not Hyperlink && inline.ReadLocalValue(Inline.TextDecorationsProperty) is TextDecorationCollection td
+            && td.Any(d => d.Location == TextDecorationLocation.Underline))) open.Add("u");
         foreach (var t in open) sb.Append('<').Append(t).Append('>');
         switch (inline)
         {

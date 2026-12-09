@@ -121,6 +121,11 @@ public partial class MainWindow : Window
             Shortcuts_Click(this, new RoutedEventArgs());
             e.Handled = true;
         }
+        else if (e.Key == Key.F6 && (Keyboard.Modifiers & ~ModifierKeys.Shift) == ModifierKeys.None)
+        {
+            CycleArea(backwards: Keyboard.Modifiers == ModifierKeys.Shift);
+            e.Handled = true;
+        }
         else if (e.Key == Key.Escape)
         {
             var focused = Keyboard.FocusedElement as DependencyObject;
@@ -137,6 +142,27 @@ public partial class MainWindow : Window
                 e.Handled = true;
             }
         }
+    }
+
+    /// <summary>F6 / Shift+F6: moves between the main areas (search, folders, message list or contacts, reader), like Outlook.</summary>
+    private void CycleArea(bool backwards)
+    {
+        var areas = new List<(FrameworkElement Root, Action Focus, string Name)>
+        {
+            (NavTree, () => FocusFolders_Click(this, new RoutedEventArgs()), "Pastas"),
+        };
+        if (_vm.IsContactsView) areas.Add((ContactsPanel, () => ContactsPanel.FocusSearch(), "Contatos"));
+        else
+        {
+            areas.Add((MessageList, FocusSelectedMessage, "Lista de mensagens"));
+            if (Reader.IsVisible && Reader.ActualWidth > 0 && Reader.ActualHeight > 0) areas.Add((Reader, () => Reader.FocusContent(), "Leitura"));
+        }
+        areas.Add((SearchBox, FocusSearch, "Pesquisa"));
+
+        var focused = Keyboard.FocusedElement as DependencyObject;
+        var current = focused is null ? -1 : areas.FindIndex(a => IsDescendant(a.Root, focused));
+        var next = current < 0 ? (backwards ? areas.Count - 1 : 0) : (current + (backwards ? areas.Count - 1 : 1)) % areas.Count;
+        areas[next].Focus();
     }
 
     private static bool IsDescendant(DependencyObject ancestor, DependencyObject node)
@@ -222,6 +248,7 @@ public partial class MainWindow : Window
     private void Shortcuts_Click(object sender, RoutedEventArgs e)
     {
         var lines = ShortcutService.Definitions.Select(d => $"{_shortcuts.GetGestureText(d.Command),-16}  {d.Description}");
+        lines = lines.Append($"{"F6 / Shift+F6",-16}  Alternar entre pesquisa, pastas, lista e leitura").Append($"{"F1",-16}  Esta lista de atalhos");
         MessageBox.Show(this, string.Join(Environment.NewLine, lines) + Environment.NewLine + Environment.NewLine +
                               "Os atalhos podem ser alterados em Ferramentas > Configurações > Atalhos.", "Atalhos de teclado");
     }
