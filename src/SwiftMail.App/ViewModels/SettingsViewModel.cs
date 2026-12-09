@@ -49,13 +49,26 @@ public sealed class SettingsViewModel : ViewModelBase
         MaxAttachmentCacheMb = s.MaxAttachmentCacheMb;
         TrustedSenders = string.Join(Environment.NewLine, s.TrustedImageSenders);
         StartWithWindows = OperatingSystem.IsWindows() && WindowsIntegration.GetStartWithWindows();
-        var google = oauthStore.GetClient("google");
+        // Only values the user typed are shown and saved here; bundled, file and environment clients stay where they are.
+        var google = oauthStore.GetSavedClient("google");
         GoogleClientId = google?.ClientId ?? "";
         GoogleClientSecret = google?.ClientSecret ?? "";
-        var ms = oauthStore.GetClient("microsoft");
+        var ms = oauthStore.GetSavedClient("microsoft");
         MicrosoftClientId = ms?.ClientId ?? "";
         MicrosoftTenant = ms?.Tenant ?? "";
         foreach (var def in ShortcutService.Definitions) Shortcuts.Add(new ShortcutRow(def, shortcuts.GetGestureText(def.Command)));
+    }
+
+    public string GoogleClientStatus => ClientStatus("google");
+    public string MicrosoftClientStatus => ClientStatus("microsoft");
+
+    private string ClientStatus(string provider)
+    {
+        if (_oauthStore.GetSavedClient(provider) is not null) return "Usando o cliente informado abaixo.";
+        if (_oauthStore.GetClient(provider) is not null && !_oauthStore.HasBundledClient(provider))
+            return "Usando cliente definido por variável de ambiente ou pelo arquivo oauth-clients.json.";
+        if (_oauthStore.HasBundledClient(provider)) return "Pronto para uso: o SwiftMail já inclui um cliente. Preencha abaixo apenas se quiser usar o seu próprio.";
+        return "Nenhum cliente configurado: entre com senha de app ou informe um cliente abaixo.";
     }
 
     public int ReadingPaneIndex { get; set; }
@@ -108,9 +121,9 @@ public sealed class SettingsViewModel : ViewModelBase
         s.KeyBindings = bindings;
         await _settings.SaveAsync();
 
-        if (!string.IsNullOrWhiteSpace(GoogleClientId) || _oauthStore.GetClient("google") is not null)
+        if (!string.IsNullOrWhiteSpace(GoogleClientId) || _oauthStore.GetSavedClient("google") is not null)
             await _oauthStore.SaveAsync("google", new OAuthClientConfig { ClientId = GoogleClientId.Trim(), ClientSecret = GoogleClientSecret });
-        if (!string.IsNullOrWhiteSpace(MicrosoftClientId) || _oauthStore.GetClient("microsoft") is not null)
+        if (!string.IsNullOrWhiteSpace(MicrosoftClientId) || _oauthStore.GetSavedClient("microsoft") is not null)
             await _oauthStore.SaveAsync("microsoft", new OAuthClientConfig { ClientId = MicrosoftClientId.Trim(), Tenant = MicrosoftTenant });
         if (OperatingSystem.IsWindows()) WindowsIntegration.SetStartWithWindows(StartWithWindows);
         return true;

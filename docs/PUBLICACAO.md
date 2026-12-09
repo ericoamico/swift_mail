@@ -20,6 +20,25 @@ exibidas como texto simples (com aviso na barra de status). `win-arm64` também 
   `1.0.<número da execução>`, gera `SwiftMail.exe.sha256` e cria a release `v1.0.N` usando o `GITHUB_TOKEN`
   (permissão `contents: write`). Nenhum segredo adicional é necessário.
 
+### Clientes OAuth incluídos no executável
+
+Para que os usuários entrem com Google/Microsoft sem configurar nada, cadastre os IDs dos **seus** clientes
+como *secrets* do repositório (Settings → Secrets and variables → Actions → New repository secret):
+
+| Secret | Conteúdo |
+|---|---|
+| `SWIFTMAIL_MICROSOFT_CLIENT_ID` | Application (client) ID do app no Microsoft Entra (veja `OAUTH_OUTROS.md`) |
+| `SWIFTMAIL_GOOGLE_CLIENT_ID` / `SWIFTMAIL_GOOGLE_CLIENT_SECRET` | Cliente "App para computador" do Google (veja `OAUTH_GMAIL.md`) |
+| `SWIFTMAIL_YAHOO_CLIENT_ID` / `SWIFTMAIL_YAHOO_CLIENT_SECRET` | Somente se o Yahoo aprovar o app |
+
+O `release.yml` passa esses valores para a compilação, que os grava como metadados do `SwiftMail.exe`
+(nunca no código-fonte). O log mostra apenas "incluído"/"ausente". Secrets ausentes: o provedor continua
+funcionando com cliente próprio do usuário ou senha de app. Depois de cadastrar, faça um novo push na `main`
+(ou rode o workflow manualmente) para gerar uma release com os clientes.
+
+Esses valores ficam legíveis dentro do executável: é o modelo normal de apps de desktop (clientes públicos,
+RFC 8252). A segurança do login vem do PKCE e do redirecionamento local, não do sigilo do ID.
+
 Para mudar a versão maior/menor, edite `version=1.0.${{ github.run_number }}` em `release.yml`.
 
 ## Atualização automática no aplicativo

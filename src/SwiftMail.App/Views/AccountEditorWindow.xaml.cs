@@ -34,6 +34,21 @@ public partial class AccountEditorWindow : Window
         }, System.Windows.Threading.DispatcherPriority.Input);
     }
 
+    private void OpenAppPasswordPage_Click(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not AccountEditorViewModel { AppPasswordUrl: { } url }) return;
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true });
+            ((App)Application.Current).Announcer.Announce("Página aberta no navegador. Crie a senha de app e cole-a no campo Senha.");
+            PasswordBox1.Focus();
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            MessageBox.Show(this, $"Não foi possível abrir o navegador. Acesse manualmente:\n{url}", "SwiftMail");
+        }
+    }
+
     private void Password_Changed(object sender, RoutedEventArgs e)
     {
         var box = (PasswordBox)sender;

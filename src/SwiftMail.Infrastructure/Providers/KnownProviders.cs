@@ -16,6 +16,8 @@ public sealed class KnownProvider
     public bool SupportsPassword { get; init; } = true;
     public bool ServerSavesSentCopy { get; init; }
     public string? Notes { get; init; }
+    /// <summary>Page where the user generates an app password (password login with two-step verification).</summary>
+    public string? AppPasswordUrl { get; init; }
 }
 
 /// <summary>Built-in database of widely used providers. Hosts are the providers' documented IMAP/SMTP endpoints.</summary>
@@ -32,7 +34,8 @@ public static class KnownProviders
             Imap = new("imap.gmail.com", 993, ConnectionSecurity.SslOnConnect),
             Smtp = new("smtp.gmail.com", 465, ConnectionSecurity.SslOnConnect),
             OAuthProviderId = "google", ServerSavesSentCopy = true,
-            Notes = "Recomendado: entrar com Google (OAuth). Login por senha só funciona com senha de app e verificação em duas etapas.",
+            Notes = "Use \"Entrar com o Google\" quando disponível. Para entrar com senha, o Google exige uma senha de app (16 letras), que só pode ser criada com a verificação em duas etapas ativa. A senha normal da conta não funciona.",
+            AppPasswordUrl = "https://myaccount.google.com/apppasswords",
         },
         new KnownProvider
         {
@@ -58,14 +61,16 @@ public static class KnownProviders
             Imap = new("imap.mail.yahoo.com", 993, ConnectionSecurity.SslOnConnect),
             Smtp = new("smtp.mail.yahoo.com", 465, ConnectionSecurity.SslOnConnect),
             OAuthProviderId = "yahoo",
-            Notes = "Use uma senha de app gerada nas configurações de segurança da conta Yahoo.",
+            Notes = "Use uma senha de app gerada nas configurações de segurança da conta Yahoo (a senha normal não funciona).",
+            AppPasswordUrl = "https://login.yahoo.com/account/security",
         },
         new KnownProvider
         {
             Id = "icloud", Name = "iCloud Mail", Domains = new[] { "icloud.com", "me.com", "mac.com" },
             Imap = new("imap.mail.me.com", 993, ConnectionSecurity.SslOnConnect),
             Smtp = new("smtp.mail.me.com", 587, ConnectionSecurity.StartTls),
-            Notes = "Use uma senha específica de app criada em appleid.apple.com.",
+            Notes = "Use uma senha específica de app criada na sua conta Apple (Entrar e segurança > Senhas específicas de app).",
+            AppPasswordUrl = "https://account.apple.com/",
         },
         new KnownProvider
         {
@@ -73,6 +78,7 @@ public static class KnownProviders
             Imap = new("imap.aol.com", 993, ConnectionSecurity.SslOnConnect),
             Smtp = new("smtp.aol.com", 465, ConnectionSecurity.SslOnConnect),
             Notes = "Use uma senha de app gerada nas configurações de segurança da conta AOL.",
+            AppPasswordUrl = "https://login.aol.com/account/security",
         },
         new KnownProvider
         {
@@ -140,5 +146,6 @@ public static class KnownProviders
         SupportsPassword = p.SupportsPassword,
         ServerSavesSentCopy = p.ServerSavesSentCopy,
         Notes = p.Notes,
+        AppPasswordUrl = p.AppPasswordUrl,
     };
 }

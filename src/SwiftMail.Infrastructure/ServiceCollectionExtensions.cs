@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using System.Net;
 using Microsoft.Extensions.DependencyInjection;
 using SwiftMail.Core.Interfaces;
@@ -47,6 +48,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<ISecretStore, SecretStore>();
         services.AddSingleton<IAppSettingsService, AppSettingsService>();
 
+        services.TryAddSingleton(BundledOAuthClients.Empty);
         services.AddSingleton<OAuthClientConfigStore>();
         services.AddSingleton<IOAuthService, OAuthService>();
         services.AddSingleton<CredentialProvider>();

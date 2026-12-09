@@ -10,8 +10,10 @@ Download: [Releases](https://github.com/ericoamico/swift_mail/releases/latest) �
 
 - Várias contas IMAP/SMTP (sem POP3). Configuração automática: lista de provedores conhecidos,
   Mozilla autoconfig (ISPDB e domínio), Autodiscover, DNS SRV (RFC 6186) e configuração manual.
-- OAuth 2.0 com PKCE e redirecionamento em loopback: Gmail; Microsoft e Yahoo e provedores
-  personalizados via arquivo de configuração. Senhas e tokens cifrados com DPAPI (por usuário do Windows).
+- OAuth 2.0 com PKCE e redirecionamento em loopback: Google, Microsoft, Yahoo e provedores personalizados.
+  As releases podem trazer clientes OAuth prontos (secrets do repositório, veja `docs/PUBLICACAO.md`); o usuário
+  também pode usar o próprio cliente. Para quem usa senha, o assistente abre a página de "senha de app" do provedor.
+  Senhas e tokens cifrados com DPAPI (por usuário do Windows).
 - Sincronização incremental (UIDVALIDITY/UIDNEXT, CONDSTORE quando disponível) e IMAP IDLE na
   Caixa de entrada; corpo e anexos baixados sob demanda; fila offline de operações reenviadas ao reconectar.
 - Pastas especiais por SPECIAL-USE (RFC 6154), com nomes conhecidos como alternativa.

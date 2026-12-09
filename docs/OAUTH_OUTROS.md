@@ -1,8 +1,16 @@
 # OAuth com Microsoft, Yahoo e provedores personalizados
 
-Nenhuma credencial OAuth acompanha o SwiftMail. Configure o seu próprio cliente.
+As releases podem incluir clientes OAuth cadastrados como secrets do repositório (veja `PUBLICACAO.md`).
+Os passos abaixo servem tanto para o mantenedor registrar o cliente que vai na release quanto para
+quem quiser usar um cliente próprio.
 
 ## Microsoft (Outlook.com, Hotmail, Microsoft 365)
+
+Contas Outlook.com/Hotmail **não aceitam mais senha** em apps de terceiros: OAuth é obrigatório.
+O registro é gratuito, sem limite de usuários e sem avaliação paga. Para que usuários de empresas
+(Microsoft 365) autorizem sozinhos, faça também a *verificação do editor* (publisher verification),
+gratuita, com conta no Microsoft Partner Network e um domínio; sem ela, o administrador da empresa precisa aprovar.
+Contas pessoais funcionam sem isso.
 
 1. <https://entra.microsoft.com/> → **Aplicativos → Registros de aplicativo → Novo registro**.
 2. Tipos de conta: *Contas em qualquer diretório organizacional e contas Microsoft pessoais*
@@ -13,8 +21,9 @@ Nenhuma credencial OAuth acompanha o SwiftMail. Configure o seu próprio cliente
    (ou Microsoft Graph → permissões delegadas): `IMAP.AccessAsUser.All`, `SMTP.Send`, e `offline_access`.
 5. Em Microsoft 365 o administrador pode precisar conceder consentimento e habilitar
    *SMTP autenticado* para a caixa de correio.
-6. No SwiftMail: Configurações → OAuth → Microsoft (Client ID e, opcionalmente, tenant),
-   ou `SWIFTMAIL_MICROSOFT_CLIENT_ID` / `SWIFTMAIL_MICROSOFT_TENANT`.
+6. Copie o **Application (client) ID** (página Visão geral). Para incluir na release, cadastre-o como secret
+   `SWIFTMAIL_MICROSOFT_CLIENT_ID`. Para uso individual: Configurações → OAuth → Microsoft (Client ID e,
+   opcionalmente, tenant), ou variáveis `SWIFTMAIL_MICROSOFT_CLIENT_ID` / `SWIFTMAIL_MICROSOFT_TENANT`.
 
 Servidores: `outlook.office365.com:993` (IMAP) e `smtp.office365.com:587` (STARTTLS obrigatório).
 

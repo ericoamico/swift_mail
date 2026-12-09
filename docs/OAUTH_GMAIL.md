@@ -1,7 +1,20 @@
 # Configurar OAuth para Gmail
 
-O SwiftMail **não inclui credenciais OAuth**. Cada instalação (ou organização) usa o próprio cliente
-registrado no Google. Sem isso, contas Gmail só podem entrar com **senha de app** (exige verificação em duas etapas).
+Formas de entrar no Gmail pelo SwiftMail:
+
+1. **Senha de app (recomendado hoje)**: o assistente de conta tem um botão que abre
+   <https://myaccount.google.com/apppasswords>; crie a senha (exige verificação em duas etapas) e cole no campo Senha.
+2. **Cliente incluído na release**: se o mantenedor cadastrou `SWIFTMAIL_GOOGLE_CLIENT_ID` e
+   `SWIFTMAIL_GOOGLE_CLIENT_SECRET` como secrets do repositório (veja `PUBLICACAO.md`), o botão
+   "Entrar com o Google" funciona sem configuração. Atenção às restrições do Google abaixo.
+3. **Cliente próprio do usuário**: os passos a seguir.
+
+### Restrições do Google para o escopo de e-mail
+
+O escopo `https://mail.google.com/` é **restrito**:
+- App em modo *Teste*: só contas cadastradas em "Usuários de teste" e o login expira a cada 7 dias.
+- App publicado sem verificação: até 100 usuários no total, com tela de aviso "app não verificado".
+- Uso sem limites: exige verificação do Google e avaliação de segurança anual (CASA) paga.
 
 ## 1. Criar o cliente no Google Cloud Console
 

@@ -7,7 +7,7 @@ namespace SwiftMail.Infrastructure.OAuth;
 /// <summary>
 /// Resolves OAuth client registrations and custom providers. Sources, in order:
 /// environment variables (SWIFTMAIL_{ID}_CLIENT_ID / _CLIENT_SECRET), values entered in the app (secret DPAPI-encrypted),
-/// and the optional oauth-clients.json file in the data directory.
+/// the optional oauth-clients.json file in the data directory, and finally the clients bundled into the release build.
 /// </summary>
 public sealed class OAuthClientConfigStore
 {
@@ -15,14 +15,23 @@ public sealed class OAuthClientConfigStore
     private readonly ISettingsStore _settings;
     private readonly ISecretStore _secrets;
     private readonly Dictionary<string, OAuthClientConfig> _saved = new(StringComparer.OrdinalIgnoreCase);
+    private readonly BundledOAuthClients _bundled;
     private FileModel? _file;
 
-    public OAuthClientConfigStore(AppPaths paths, ISettingsStore settings, ISecretStore secrets)
+    public OAuthClientConfigStore(AppPaths paths, ISettingsStore settings, ISecretStore secrets, BundledOAuthClients? bundled = null)
     {
         _paths = paths;
         _settings = settings;
         _secrets = secrets;
+        _bundled = bundled ?? BundledOAuthClients.Empty;
     }
+
+    /// <summary>True when the release build carries a client for this provider (sign-in works with no setup).</summary>
+    public bool HasBundledClient(string providerId) => _bundled.Get(providerId) is not null;
+
+    /// <summary>Only what the user entered in the app (not environment, file or bundled values).</summary>
+    public OAuthClientConfig? GetSavedClient(string providerId)
+        => _saved.TryGetValue(providerId, out var c) && !string.IsNullOrWhiteSpace(c.ClientId) ? c : null;
 
     public async Task LoadAsync(CancellationToken ct = default)
     {
@@ -101,7 +110,7 @@ public sealed class OAuthClientConfigStore
             };
         if (_saved.TryGetValue(providerId, out var saved) && !string.IsNullOrWhiteSpace(saved.ClientId)) return saved;
         if (_file?.Clients is not null && _file.Clients.TryGetValue(providerId, out var fromFile) && !string.IsNullOrWhiteSpace(fromFile.ClientId)) return fromFile;
-        return null;
+        return _bundled.Get(providerId);
     }
 
     private static readonly JsonSerializerOptions JsonOptions = new()

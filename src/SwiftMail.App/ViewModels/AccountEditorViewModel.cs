@@ -107,6 +107,8 @@ public sealed class AccountEditorViewModel : ViewModelBase
             OnPropertyChanged();
             OnPropertyChanged(nameof(UsesOAuth));
             OnPropertyChanged(nameof(UsesPassword));
+            OnPropertyChanged(nameof(AppPasswordUrl));
+            OnPropertyChanged(nameof(HasAppPasswordUrl));
             OnPropertyChanged(nameof(SelectedOAuthProvider));
             OnPropertyChanged(nameof(OAuthHelp));
         }
@@ -114,6 +116,12 @@ public sealed class AccountEditorViewModel : ViewModelBase
 
     public bool UsesOAuth => Account.AuthMethod == AuthMethod.OAuth2;
     public bool UsesPassword => Account.AuthMethod == AuthMethod.Password;
+
+    /// <summary>Where the user creates the app password this provider requires (only https pages from the built-in list).</summary>
+    public string? AppPasswordUrl => UsesPassword && _discovered?.AppPasswordUrl is { } u
+        && Uri.TryCreate(u, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps ? u : null;
+
+    public bool HasAppPasswordUrl => AppPasswordUrl is not null;
 
     public OAuthProviderInfo? SelectedOAuthProvider
     {
@@ -184,6 +192,8 @@ public sealed class AccountEditorViewModel : ViewModelBase
             OnPropertyChanged(nameof(DiscoverySummary));
             OnPropertyChanged(nameof(OfferOAuth));
             OnPropertyChanged(nameof(OfferPassword));
+            OnPropertyChanged(nameof(AppPasswordUrl));
+            OnPropertyChanged(nameof(HasAppPasswordUrl));
             Step = AccountEditorStep.Authenticate;
             _announcer.Announce(DiscoverySummary);
         }

@@ -90,6 +90,8 @@ public partial class App : Application
             b.SetMinimumLevel(LogLevel.Information);
             b.AddProvider(new FileLoggerProvider(Paths.LogsDirectory));
         });
+        // OAuth clients compiled into release builds (empty in local builds); must be registered before the infrastructure defaults.
+        services.AddSingleton(SwiftMail.Infrastructure.OAuth.BundledOAuthClients.FromAssembly(typeof(App).Assembly));
         services.AddSwiftMailInfrastructure(Paths);
         services.AddSingleton<ISecretProtector, DpapiSecretProtector>();
         services.AddSingleton<IBrowserLauncher, SystemBrowserLauncher>();

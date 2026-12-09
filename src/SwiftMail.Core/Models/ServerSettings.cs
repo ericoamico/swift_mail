@@ -25,6 +25,8 @@ public sealed class DiscoveryResult
     public bool ServerSavesSentCopy { get; init; }
     /// <summary>Hint shown to the user (e.g. "requires an app password").</summary>
     public string? Notes { get; init; }
+    /// <summary>Provider page where the user creates an app password, when one is needed for password login.</summary>
+    public string? AppPasswordUrl { get; init; }
 }
 
 public sealed class DiscoveryProgress

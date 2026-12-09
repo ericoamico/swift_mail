@@ -46,6 +46,9 @@
                     <StackPanel Visibility="{Binding UsesPassword, Converter={StaticResource BoolToVis}}">
                         <Label Content="_Senha:" Target="{Binding ElementName=PasswordBox1}" Style="{StaticResource FieldLabel}" />
                         <PasswordBox x:Name="PasswordBox1" AutomationProperties.Name="Senha" PasswordChanged="Password_Changed" />
+                        <Button Content="Abrir a página para criar uma senha de _app" HorizontalAlignment="Left" Margin="0,6,0,0" Padding="8,2"
+                                Click="OpenAppPasswordPage_Click" Visibility="{Binding HasAppPasswordUrl, Converter={StaticResource BoolToVis}}"
+                                AutomationProperties.HelpText="Abre no navegador a página do provedor onde se cria a senha de app. Depois, cole a senha no campo Senha." />
                         <TextBlock TextWrapping="Wrap" Margin="0,4" Text="Alguns provedores exigem uma 'senha de aplicativo' quando a verificação em duas etapas está ativa. A senha é guardada criptografada (Windows DPAPI)." />
                     </StackPanel>
                     <StackPanel Visibility="{Binding UsesOAuth, Converter={StaticResource BoolToVis}}">

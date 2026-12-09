@@ -36,7 +36,20 @@ jobs:
           dotnet test tests/SwiftMail.Tests.Unit -c Release --no-build
           dotnet test tests/SwiftMail.Tests.App -c Release --no-build
       - name: Publicar SwiftMail.exe (self-contained, arquivo único)
-        run: dotnet publish src/SwiftMail.App -c Release -r win-x64 -p:Version=${{ steps.version.outputs.version }} -o dist
+        # OAuth clients come from repository secrets (Settings > Secrets and variables > Actions) and are compiled
+        # into the executable; a missing secret simply means that provider needs user configuration or an app password.
+        env:
+          SWIFTMAIL_BUILD_GOOGLE_CLIENT_ID: ${{ secrets.SWIFTMAIL_GOOGLE_CLIENT_ID }}
+          SWIFTMAIL_BUILD_GOOGLE_CLIENT_SECRET: ${{ secrets.SWIFTMAIL_GOOGLE_CLIENT_SECRET }}
+          SWIFTMAIL_BUILD_MICROSOFT_CLIENT_ID: ${{ secrets.SWIFTMAIL_MICROSOFT_CLIENT_ID }}
+          SWIFTMAIL_BUILD_YAHOO_CLIENT_ID: ${{ secrets.SWIFTMAIL_YAHOO_CLIENT_ID }}
+          SWIFTMAIL_BUILD_YAHOO_CLIENT_SECRET: ${{ secrets.SWIFTMAIL_YAHOO_CLIENT_SECRET }}
+        shell: bash
+        run: |
+          for v in SWIFTMAIL_BUILD_GOOGLE_CLIENT_ID SWIFTMAIL_BUILD_MICROSOFT_CLIENT_ID SWIFTMAIL_BUILD_YAHOO_CLIENT_ID; do
+            if [ -n "${!v}" ]; then echo "$v: incluído"; else echo "$v: ausente (provedor exigirá configuração ou senha de app)"; fi
+          done
+          dotnet publish src/SwiftMail.App -c Release -r win-x64 -p:Version=${{ steps.version.outputs.version }} -o dist
       - name: Checksum SHA-256
         shell: bash
         run: |

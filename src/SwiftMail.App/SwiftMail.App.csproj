@@ -44,6 +44,19 @@
     <ProjectReference Include="..\SwiftMail.Infrastructure\SwiftMail.Infrastructure.csproj" />
   </ItemGroup>
 
+  <!--
+    OAuth clients bundled into release builds. The release workflow provides them from repository secrets as the
+    environment variables below (MSBuild reads environment variables as properties); they never live in the source tree.
+    Desktop OAuth clients are public clients (RFC 8252): PKCE + loopback redirect protect the flow, not these values.
+  -->
+  <ItemGroup>
+    <AssemblyMetadata Include="SwiftMail.OAuth.google.ClientId" Value="$(SWIFTMAIL_BUILD_GOOGLE_CLIENT_ID)" Condition="'$(SWIFTMAIL_BUILD_GOOGLE_CLIENT_ID)' != ''" />
+    <AssemblyMetadata Include="SwiftMail.OAuth.google.ClientSecret" Value="$(SWIFTMAIL_BUILD_GOOGLE_CLIENT_SECRET)" Condition="'$(SWIFTMAIL_BUILD_GOOGLE_CLIENT_SECRET)' != ''" />
+    <AssemblyMetadata Include="SwiftMail.OAuth.microsoft.ClientId" Value="$(SWIFTMAIL_BUILD_MICROSOFT_CLIENT_ID)" Condition="'$(SWIFTMAIL_BUILD_MICROSOFT_CLIENT_ID)' != ''" />
+    <AssemblyMetadata Include="SwiftMail.OAuth.yahoo.ClientId" Value="$(SWIFTMAIL_BUILD_YAHOO_CLIENT_ID)" Condition="'$(SWIFTMAIL_BUILD_YAHOO_CLIENT_ID)' != ''" />
+    <AssemblyMetadata Include="SwiftMail.OAuth.yahoo.ClientSecret" Value="$(SWIFTMAIL_BUILD_YAHOO_CLIENT_SECRET)" Condition="'$(SWIFTMAIL_BUILD_YAHOO_CLIENT_SECRET)' != ''" />
+  </ItemGroup>
+
   <ItemGroup>
     <Resource Include="Resources\SwiftMail.png" />
     <EmbeddedResource Include="Resources\SwiftMail.ico" LogicalName="SwiftMail.ico" />
