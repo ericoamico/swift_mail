@@ -29,8 +29,13 @@ public sealed class SettingsViewModel : ViewModelBase
     private readonly ShortcutService _shortcuts;
     private string _error = "";
 
-    public SettingsViewModel(IAppSettingsService settings, OAuthClientConfigStore oauthStore, ShortcutService shortcuts)
+    private readonly SwiftMail.Infrastructure.Security.CertificateTrust _certificates;
+
+    public SettingsViewModel(IAppSettingsService settings, OAuthClientConfigStore oauthStore, ShortcutService shortcuts,
+        SwiftMail.Infrastructure.Security.CertificateTrust? certificates = null)
     {
+        _certificates = certificates ?? SwiftMail.Infrastructure.Security.CertificateTrust.Shared;
+        foreach (var c in _certificates.List()) TrustedCertificates.Add(new TrustedCertificateRow(c));
         _settings = settings;
         _oauthStore = oauthStore;
         _shortcuts = shortcuts;
@@ -57,6 +62,15 @@ public sealed class SettingsViewModel : ViewModelBase
         MicrosoftClientId = ms?.ClientId ?? "";
         MicrosoftTenant = ms?.Tenant ?? "";
         foreach (var def in ShortcutService.Definitions) Shortcuts.Add(new ShortcutRow(def, shortcuts.GetGestureText(def.Command)));
+    }
+
+    public ObservableCollection<TrustedCertificateRow> TrustedCertificates { get; } = new();
+
+    /// <summary>Removing takes effect immediately (not on Save): the next connection to that server validates normally again.</summary>
+    public async Task RemoveTrustedCertificateAsync(TrustedCertificateRow row)
+    {
+        await _certificates.RemoveAsync(row.Certificate);
+        TrustedCertificates.Remove(row);
     }
 
     public string GoogleClientStatus => ClientStatus("google");
@@ -128,4 +142,11 @@ public sealed class SettingsViewModel : ViewModelBase
         if (OperatingSystem.IsWindows()) WindowsIntegration.SetStartWithWindows(StartWithWindows);
         return true;
     }
+}
+
+public sealed class TrustedCertificateRow(SwiftMail.Infrastructure.Security.TrustedCertificate certificate)
+{
+    public SwiftMail.Infrastructure.Security.TrustedCertificate Certificate { get; } = certificate;
+    public string Display => $"{Certificate.Host}:{Certificate.Port} — {Certificate.Subject} — expira em {Certificate.NotAfter.ToLocalTime():dd/MM/yyyy} — SHA-256 {Certificate.Sha256[..16]}…";
+    public override string ToString() => Display;
 }

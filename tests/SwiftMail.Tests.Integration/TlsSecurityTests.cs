@@ -10,6 +10,7 @@ using SwiftMail.Core.Enums;
 using SwiftMail.Core.Models;
 using SwiftMail.Infrastructure.Email;
 using SwiftMail.Infrastructure.Imap;
+using SwiftMail.Infrastructure.Security;
 using SwiftMail.Infrastructure.Smtp;
 
 namespace SwiftMail.Tests.Integration;
@@ -109,42 +110,105 @@ public class TlsSecurityTests
         Assert.DoesNotContain("conteúdo privado", sent);
     }
 
-    [Fact]
-    public async Task UntrustedCertificate_IsRejected()
+    private static X509Certificate2 SelfSigned(string cn)
     {
         using var key = RSA.Create(2048);
-        var req = new CertificateRequest("CN=localhost", key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        var req = new CertificateRequest($"CN={cn}", key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
         var san = new SubjectAlternativeNameBuilder();
         san.AddDnsName("localhost");
         req.CertificateExtensions.Add(san.Build());
         using var ephemeral = req.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1));
-        using var cert = X509CertificateLoader.LoadPkcs12(ephemeral.Export(X509ContentType.Pfx), null);
+        return X509CertificateLoader.LoadPkcs12(ephemeral.Export(X509ContentType.Pfx), null);
+    }
 
-        var listener = new TcpListener(IPAddress.Loopback, 0);
-        listener.Start();
-        var port = ((IPEndPoint)listener.LocalEndpoint).Port;
-        var serverTask = Task.Run(async () =>
+    /// <summary>IMAPS server presenting the given certificates (one per connection, in order) and refusing every login.</summary>
+    private sealed class TlsImapServer : IAsyncDisposable
+    {
+        private readonly TcpListener _listener = new(IPAddress.Loopback, 0);
+        private readonly Task _loop;
+        public int Port { get; }
+        public int LoginAttempts;
+
+        public TlsImapServer(params X509Certificate2[] certificates)
         {
-            try
+            _listener.Start();
+            Port = ((IPEndPoint)_listener.LocalEndpoint).Port;
+            _loop = Task.Run(async () =>
             {
-                using var client = await listener.AcceptTcpClientAsync();
-                await using var ssl = new SslStream(client.GetStream());
-                await ssl.AuthenticateAsServerAsync(cert);
-                var bytes = Encoding.ASCII.GetBytes("* OK [CAPABILITY IMAP4rev1 AUTH=PLAIN] pronto\r\n");
-                await ssl.WriteAsync(bytes);
-                await Task.Delay(2000);
-            }
-            catch (Exception) { /* client aborts the handshake */ }
-        });
+                foreach (var cert in certificates)
+                {
+                    try
+                    {
+                        using var client = await _listener.AcceptTcpClientAsync();
+                        await using var ssl = new SslStream(client.GetStream());
+                        await ssl.AuthenticateAsServerAsync(cert);
+                        var reader = new StreamReader(ssl, Encoding.ASCII);
+                        var writer = new StreamWriter(ssl, Encoding.ASCII) { NewLine = "\r\n", AutoFlush = true };
+                        await writer.WriteLineAsync("* OK [CAPABILITY IMAP4rev1 AUTH=PLAIN] pronto");
+                        while (await reader.ReadLineAsync() is { } line)
+                        {
+                            var tag = line.Split(' ')[0];
+                            if (line.Contains("AUTHENTICATE", StringComparison.OrdinalIgnoreCase) || line.Contains("LOGIN", StringComparison.OrdinalIgnoreCase))
+                            {
+                                Interlocked.Increment(ref LoginAttempts);
+                                await writer.WriteLineAsync($"{tag} NO [AUTHENTICATIONFAILED] credenciais invalidas");
+                            }
+                            else if (line.Contains("CAPABILITY", StringComparison.OrdinalIgnoreCase))
+                                await writer.WriteLineAsync($"* CAPABILITY IMAP4rev1 AUTH=PLAIN\r\n{tag} OK feito");
+                            else await writer.WriteLineAsync($"{tag} BAD nao suportado");
+                        }
+                    }
+                    catch (Exception) { /* client aborted the handshake or hung up */ }
+                }
+            });
+        }
+
+        public async ValueTask DisposeAsync()
+        {
+            _listener.Stop();
+            try { await _loop.WaitAsync(TimeSpan.FromSeconds(10)); } catch { }
+        }
+    }
+
+    [Fact]
+    public async Task UntrustedCertificate_IsRejected_ThenOnlyThatExactCertificateCanBeTrusted()
+    {
+        using var cert = SelfSigned("servidor-interno");
+        using var other = SelfSigned("impostor");
+        var previous = CertificateTrust.Shared;
+        var trust = new CertificateTrust(null);
+        CertificateTrust.Shared = trust;
         try
         {
-            var ex = await Assert.ThrowsAsync<MailException>(() => MailKitImapSession.ConnectAsync(AccountFor(port, ConnectionSecurity.SslOnConnect), Creds, default));
+            await using var server = new TlsImapServer(cert, cert, other);
+            var account = AccountFor(server.Port, ConnectionSecurity.SslOnConnect);
+
+            // 1. Refused, without sending credentials, and described for the user.
+            var ex = await Assert.ThrowsAsync<CertificateRejectedException>(() => MailKitImapSession.ConnectAsync(account, Creds, default));
             Assert.Equal(MailErrorKind.Certificate, ex.Kind);
+            Assert.Equal(0, server.LoginAttempts);
+            Assert.Equal(Convert.ToHexString(SHA256.HashData(cert.RawData)), ex.Details.Sha256);
+            Assert.Equal(server.Port, ex.Details.Port);
+            Assert.Equal("IMAP", ex.Details.Protocol);
+            Assert.Contains("servidor-interno", ex.Details.Subject);
+            Assert.True(ex.Details.CanBeTrusted);
+            Assert.Contains(ex.Details.Problems, p => p.Contains("autoridade"));
+
+            // 2. After the user trusts it, TLS succeeds and the client reaches the login step.
+            await trust.TrustAsync(ex.Details);
+            var login = await Assert.ThrowsAsync<MailException>(() => MailKitImapSession.ConnectAsync(account, Creds, default));
+            Assert.Equal(MailErrorKind.AuthenticationFailed, login.Kind);
+            var attempts = server.LoginAttempts;
+            Assert.True(attempts >= 1);
+
+            // 3. A different certificate on the same server is refused again (no blanket acceptance).
+            var swapped = await Assert.ThrowsAsync<CertificateRejectedException>(() => MailKitImapSession.ConnectAsync(account, Creds, default));
+            Assert.Contains("impostor", swapped.Details.Subject);
+            Assert.Equal(attempts, server.LoginAttempts);
         }
         finally
         {
-            listener.Stop();
-            await serverTask;
+            CertificateTrust.Shared = previous;
         }
     }
 

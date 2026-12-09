@@ -74,3 +74,54 @@ public class BundledOAuthClientsTests
         Assert.Equal("https://myaccount.google.com/apppasswords", gmail.AppPasswordUrl);
     }
 }
+
+public class CertificateTrustTests
+{
+    private static SwiftMail.Core.Models.CertificateDetails Details(string host, int port, string sha, bool canTrust = true) => new()
+    {
+        Host = host, Port = port, Protocol = "IMAP", Subject = "CN=" + host, Issuer = "CN=" + host,
+        NotBefore = DateTimeOffset.UtcNow.AddDays(-1), NotAfter = DateTimeOffset.UtcNow.AddYears(1),
+        Sha256 = sha, Problems = new[] { "teste" }, CanBeTrusted = canTrust,
+    };
+
+    [Fact]
+    public async Task TrustIsPerHostAndPort_Persisted_ReplacedAndRemovable()
+    {
+        await using var t = await TestDatabase.CreateAsync();
+        var store = new SettingsStore(t.Db);
+        var trust = new SwiftMail.Infrastructure.Security.CertificateTrust(store);
+        await trust.LoadAsync();
+        await trust.TrustAsync(Details("mail.empresa.test", 993, "AA11"));
+
+        Assert.True(trust.IsTrusted("MAIL.empresa.test", 993, "aa11"));
+        Assert.False(trust.IsTrusted("mail.empresa.test", 465, "AA11"));
+        Assert.False(trust.IsTrusted("outro.test", 993, "AA11"));
+        Assert.False(trust.IsTrusted("mail.empresa.test", 993, "BB22"));
+
+        var reloaded = new SwiftMail.Infrastructure.Security.CertificateTrust(store);
+        await reloaded.LoadAsync();
+        Assert.True(reloaded.IsTrusted("mail.empresa.test", 993, "AA11"));
+
+        // A renewed certificate accepted later replaces the old one for that server.
+        await reloaded.TrustAsync(Details("mail.empresa.test", 993, "CC33"));
+        Assert.False(reloaded.IsTrusted("mail.empresa.test", 993, "AA11"));
+        Assert.Single(reloaded.List());
+
+        await reloaded.RemoveAsync(reloaded.List()[0]);
+        var empty = new SwiftMail.Infrastructure.Security.CertificateTrust(store);
+        await empty.LoadAsync();
+        Assert.Empty(empty.List());
+    }
+
+    [Fact]
+    public async Task RevokedCertificate_CannotBeTrusted()
+    {
+        var trust = new SwiftMail.Infrastructure.Security.CertificateTrust(null);
+        await Assert.ThrowsAsync<SwiftMail.Core.Models.MailException>(() => trust.TrustAsync(Details("x.test", 993, "DD44", canTrust: false)));
+        Assert.Empty(trust.List());
+    }
+
+    [Fact]
+    public void Fingerprint_IsFormattedInPairs()
+        => Assert.Equal("AB:CD:EF", Details("h", 1, "ABCDEF").FormattedFingerprint);
+}

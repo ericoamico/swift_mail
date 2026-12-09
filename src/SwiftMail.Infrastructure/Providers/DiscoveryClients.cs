@@ -1,3 +1,4 @@
+using SwiftMail.Infrastructure.Security;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Xml.Linq;
@@ -156,6 +157,7 @@ public sealed class MailKitServerProber : IServerProber
     public async Task<bool> ProbeImapAsync(ServerEndpoint e, CancellationToken ct)
     {
         using var client = new ImapClient { Timeout = 6000 };
+        var check = CertificateTrust.Shared.Attach(client, e.Host, e.Port, "IMAP");
         try
         {
             using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -165,12 +167,13 @@ public sealed class MailKitServerProber : IServerProber
             await client.DisconnectAsync(true, CancellationToken.None).ConfigureAwait(false);
             return ok;
         }
-        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested) { return false; }
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested) { return check.Rejected is { CanBeTrusted: true }; }
     }
 
     public async Task<bool> ProbeSmtpAsync(ServerEndpoint e, CancellationToken ct)
     {
         using var client = new SmtpClient { Timeout = 6000 };
+        var check = CertificateTrust.Shared.Attach(client, e.Host, e.Port, "SMTP");
         try
         {
             using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -180,6 +183,6 @@ public sealed class MailKitServerProber : IServerProber
             await client.DisconnectAsync(true, CancellationToken.None).ConfigureAwait(false);
             return ok;
         }
-        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested) { return false; }
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested) { return check.Rejected is { CanBeTrusted: true }; }
     }
 }

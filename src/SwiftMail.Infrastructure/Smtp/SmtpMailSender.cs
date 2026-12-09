@@ -1,3 +1,4 @@
+using SwiftMail.Infrastructure.Security;
 using MailKit.Net.Smtp;
 using Microsoft.Extensions.Logging;
 using MimeKit;
@@ -24,6 +25,7 @@ public sealed class SmtpMailSender(ICredentialProvider credentials, MimeMessageB
     {
         progress?.Report(new SendProgress(SendState.Connecting, $"Conectando a {account.SmtpHost}…"));
         using var client = new SmtpClient { Timeout = 120_000 };
+        var check = CertificateTrust.Shared.Attach(client, account.SmtpHost, account.SmtpPort, "SMTP");
         try
         {
             await client.ConnectAsync(account.SmtpHost, account.SmtpPort, MailKitImapSession.ToSocketOptions(account.SmtpSecurity), ct).ConfigureAwait(false);
@@ -49,7 +51,7 @@ public sealed class SmtpMailSender(ICredentialProvider credentials, MimeMessageB
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            var mapped = MailErrorMapper.Map(ex, account.SmtpHost, "SMTP");
+            var mapped = MailErrorMapper.Map(ex, account.SmtpHost, "SMTP", check);
             progress?.Report(new SendProgress(SendState.Failed, mapped.Message));
             throw mapped;
         }
@@ -59,6 +61,7 @@ public sealed class SmtpMailSender(ICredentialProvider credentials, MimeMessageB
     public async Task TestAsync(Account account, MailCredentials creds, CancellationToken ct)
     {
         using var client = new SmtpClient { Timeout = 60_000 };
+        var check = CertificateTrust.Shared.Attach(client, account.SmtpHost, account.SmtpPort, "SMTP");
         try
         {
             await client.ConnectAsync(account.SmtpHost, account.SmtpPort, MailKitImapSession.ToSocketOptions(account.SmtpSecurity), ct).ConfigureAwait(false);
@@ -68,7 +71,7 @@ public sealed class SmtpMailSender(ICredentialProvider credentials, MimeMessageB
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            throw MailErrorMapper.Map(ex, account.SmtpHost, "SMTP");
+            throw MailErrorMapper.Map(ex, account.SmtpHost, "SMTP", check);
         }
     }
 }

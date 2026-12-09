@@ -48,6 +48,12 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<ISecretStore, SecretStore>();
         services.AddSingleton<IAppSettingsService, AppSettingsService>();
 
+        services.AddSingleton(sp =>
+        {
+            var trust = new CertificateTrust(sp.GetRequiredService<ISettingsStore>());
+            CertificateTrust.Shared = trust;
+            return trust;
+        });
         services.TryAddSingleton(BundledOAuthClients.Empty);
         services.AddSingleton<OAuthClientConfigStore>();
         services.AddSingleton<IOAuthService, OAuthService>();

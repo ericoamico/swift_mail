@@ -28,6 +28,10 @@ Download: [Releases](https://github.com/ericoamico/swift_mail/releases/latest) �
 - Banco SQLite com migrações versionadas (cópia de segurança automática antes de atualizar o esquema;
   banco de versão mais nova é recusado em vez de corrompido) e backup manual pelo menu.
 - TLS obrigatório com validação completa de certificado (inclui revogação); sem downgrade silencioso.
+  Servidores com certificado inválido (ex.: autoassinado de rede interna) podem ser aceitos pelo usuário: o
+  SwiftMail mostra os detalhes e a impressão digital SHA-256 e passa a aceitar **somente aquele certificado
+  naquele servidor e porta**; se o certificado mudar, pergunta de novo. Certificados revogados nunca são aceitos.
+  A lista fica em Configurações → Privacidade.
 - Logs sem senhas, tokens ou conteúdo de mensagens.
 
 ## Estrutura

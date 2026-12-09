@@ -13,6 +13,7 @@ public partial class AccountEditorWindow : Window
         InitializeComponent();
         _vm = vm;
         DataContext = vm;
+        vm.ConfirmCertificate = AskTrustCertificate;
         vm.CloseRequested += (_, ok) => { DialogResult = ok; };
         vm.StepChanged += (_, _) => OnStepChanged();
         Loaded += (_, _) => OnStepChanged();
@@ -32,6 +33,22 @@ public partial class AccountEditorWindow : Window
             };
             target.Focus();
         }, System.Windows.Threading.DispatcherPriority.Input);
+    }
+
+    private bool AskTrustCertificate(SwiftMail.Core.Models.CertificateDetails d)
+    {
+        var local = System.Globalization.CultureInfo.GetCultureInfo("pt-BR");
+        var text =
+            $"O certificado de segurança do servidor {d.Host}, porta {d.Port} ({d.Protocol}), não pôde ser validado:\n\n" +
+            string.Join("\n", d.Problems.Select(p => "• " + p)) + "\n\n" +
+            $"Emitido para: {d.Subject}\nEmitido por: {d.Issuer}\n" +
+            $"Válido de {d.NotBefore.ToLocalTime().ToString("d", local)} até {d.NotAfter.ToLocalTime().ToString("d", local)}\n" +
+            $"Impressão digital SHA-256:\n{d.FormattedFingerprint}\n\n" +
+            "Só confie se você sabe que este é o certificado do seu servidor (por exemplo, um certificado interno da empresa). " +
+            "A conexão continuará criptografada. O SwiftMail aceitará somente este certificado exato neste servidor e " +
+            "perguntará de novo se ele mudar. Você pode remover a confiança em Configurações > Privacidade.\n\n" +
+            "Confiar neste certificado?";
+        return MessageBox.Show(this, text, "Certificado não confiável", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;
     }
 
     private void OpenAppPasswordPage_Click(object sender, RoutedEventArgs e)

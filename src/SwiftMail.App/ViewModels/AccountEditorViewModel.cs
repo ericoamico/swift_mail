@@ -283,6 +283,33 @@ public sealed class AccountEditorViewModel : ViewModelBase
         finally { IsBusy = false; }
     }
 
+    /// <summary>
+    /// Asks the user (set by the window) whether to trust a server certificate that failed validation.
+    /// Returning true pins exactly that certificate for that host and port.
+    /// </summary>
+    public Func<CertificateDetails, bool>? ConfirmCertificate { get; set; }
+
+    /// <summary>Runs a connection test; when a certificate is refused, lets the user review and trust it, then retries.</summary>
+    private async Task WithCertificatePromptAsync(Func<Task> operation)
+    {
+        // IMAP and SMTP may present different certificates: allow one decision per server.
+        for (var attempt = 0; ; attempt++)
+        {
+            try
+            {
+                await operation();
+                return;
+            }
+            catch (CertificateRejectedException ex) when (attempt < 4 && ex.Details.CanBeTrusted && ConfirmCertificate is not null)
+            {
+                Status = "";
+                if (!ConfirmCertificate(ex.Details)) throw;
+                await SwiftMail.Infrastructure.Security.CertificateTrust.Shared.TrustAsync(ex.Details);
+                _announcer.Announce($"Certificado de {ex.Details.Host} aceito. Testando novamente.");
+            }
+        }
+    }
+
     private async Task TestAsync()
     {
         Error = "";
@@ -296,7 +323,7 @@ public sealed class AccountEditorViewModel : ViewModelBase
                 Status = "Informe a senha para testar a conexão.";
                 return;
             }
-            await _accounts.TestConnectionAsync(Account, password, _tokens, new Progress<string>(s => Status = s), _cts.Token);
+            await WithCertificatePromptAsync(() => _accounts.TestConnectionAsync(Account, password, _tokens, new Progress<string>(s => Status = s), _cts.Token));
             _announcer.Announce(Status);
         }
         catch (OperationCanceledException) { Status = "Teste cancelado."; }
@@ -315,7 +342,7 @@ public sealed class AccountEditorViewModel : ViewModelBase
             {
                 if (UsesOAuth && _tokens is null) { Error = "Clique em \"Entrar com o provedor\" para autorizar a conta."; return; }
                 if (UsesPassword && string.IsNullOrEmpty(Password)) { Error = "Informe a senha."; return; }
-                await _accounts.TestConnectionAsync(Account, UsesPassword ? Password : null, _tokens, new Progress<string>(s => Status = s), _cts.Token);
+                await WithCertificatePromptAsync(() => _accounts.TestConnectionAsync(Account, UsesPassword ? Password : null, _tokens, new Progress<string>(s => Status = s), _cts.Token));
                 await _accounts.AddAccountAsync(Account, UsesPassword ? Password : null, _tokens, _cts.Token);
                 _announcer.Announce($"Conta {Account.EmailAddress} adicionada.");
             }

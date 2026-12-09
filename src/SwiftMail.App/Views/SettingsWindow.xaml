@@ -34,7 +34,11 @@
                 <StackPanel Margin="8">
                     <CheckBox Content="Carregar imagens externas automaticamente (não recomendado: permite rastreamento)" IsChecked="{Binding LoadRemoteImages}" Margin="0,2" />
                     <Label Content="Remetentes _confiáveis (imagens sempre carregadas), um por linha:" Target="{Binding ElementName=TrustedBox}" Style="{StaticResource FieldLabel}" />
-                    <TextBox x:Name="TrustedBox" Text="{Binding TrustedSenders}" AcceptsReturn="True" Height="160" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Remetentes confiáveis" />
+                    <TextBox x:Name="TrustedBox" Text="{Binding TrustedSenders}" AcceptsReturn="True" Height="120" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Remetentes confiáveis" />
+                    <Label Content="Certificados de servidor aceitos manualmente:" Target="{Binding ElementName=CertList}" Style="{StaticResource FieldLabel}" Margin="0,12,0,0" />
+                    <ListBox x:Name="CertList" ItemsSource="{Binding TrustedCertificates}" DisplayMemberPath="Display" Height="90"
+                             AutomationProperties.Name="Certificados de servidor aceitos manualmente" KeyDown="CertList_KeyDown" />
+                    <Button Content="_Remover confiança no certificado selecionado" HorizontalAlignment="Left" Margin="0,4,0,0" Padding="8,2" Click="RemoveCertificate_Click" />
                 </StackPanel>
             </TabItem>
             <TabItem Header="_Sincronização">

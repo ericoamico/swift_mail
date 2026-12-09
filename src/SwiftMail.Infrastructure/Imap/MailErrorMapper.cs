@@ -10,8 +10,16 @@ namespace SwiftMail.Infrastructure.Imap;
 /// <summary>Translates transport/protocol exceptions into user-facing Portuguese messages without leaking secrets.</summary>
 public static class MailErrorMapper
 {
-    public static Exception Map(Exception ex, string host, string protocol)
+    public static Exception Map(Exception ex, string host, string protocol, Security.CertificateCheck? check = null)
     {
+        if (check?.Rejected is { } rejected && ex is not MailException and not OperationCanceledException)
+        {
+            var hint = rejected.CanBeTrusted
+                ? " Se você conhece este servidor (por exemplo, um certificado interno da empresa), abra Contas > Editar e use \"Testar conexão\" para revisar o certificado e confiar nele."
+                : "";
+            return new CertificateRejectedException(rejected,
+                $"O certificado de {host} ({protocol}) não é válido: {string.Join(" ", rejected.Problems)}{hint}", ex);
+        }
         switch (ex)
         {
             case MailException:

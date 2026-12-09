@@ -1,3 +1,4 @@
+using SwiftMail.Infrastructure.Security;
 using MailKit;
 using MailKit.Net.Imap;
 using MailKit.Search;
@@ -39,6 +40,7 @@ public sealed class MailKitImapSession : IImapSession
     public static async Task<MailKitImapSession> ConnectAsync(Account account, MailCredentials credentials, CancellationToken ct)
     {
         var client = new ImapClient { Timeout = 60_000 };
+        var check = CertificateTrust.Shared.Attach(client, account.ImapHost, account.ImapPort, "IMAP");
         try
         {
             await client.ConnectAsync(account.ImapHost, account.ImapPort, ToSocketOptions(account.ImapSecurity), ct).ConfigureAwait(false);
@@ -49,7 +51,7 @@ public sealed class MailKitImapSession : IImapSession
         catch (Exception ex)
         {
             client.Dispose();
-            throw MailErrorMapper.Map(ex, account.ImapHost, "IMAP");
+            throw MailErrorMapper.Map(ex, account.ImapHost, "IMAP", check);
         }
     }
 

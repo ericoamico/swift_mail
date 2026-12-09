@@ -149,6 +149,7 @@ public partial class App : Application
         var settings = sp.GetRequiredService<IAppSettingsService>();
         await settings.LoadAsync();
         await sp.GetRequiredService<OAuthClientConfigStore>().LoadAsync();
+        await sp.GetRequiredService<SwiftMail.Infrastructure.Security.CertificateTrust>().LoadAsync();
 
         var tray = sp.GetRequiredService<TrayNotificationService>();
         tray.Initialize();
