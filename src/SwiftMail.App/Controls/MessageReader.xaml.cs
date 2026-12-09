@@ -22,6 +22,8 @@ public partial class MessageReader : UserControl
     private Task? _webInit;
     private string? _currentDocumentUri;
     private MainViewModel? _vm;
+    private bool _documentReady;
+    private DateTime _focusBodyUntil;
 
     public event EventHandler? EscapePressed;
 
@@ -50,7 +52,12 @@ public partial class MessageReader : UserControl
         if (e.PropertyName is nameof(ReaderViewModel.Html) or nameof(ReaderViewModel.ShowHtml) or nameof(ReaderViewModel.Content))
         {
             UpdateBodyVisibility();
-            if (_vm?.Reader.ShowHtml == true) await ShowHtmlAsync(_vm.Reader.Html!);
+            if (_vm?.Reader.ShowHtml == true)
+            {
+                _documentReady = false;
+                await ShowHtmlAsync(_vm.Reader.Html!);
+            }
+            else if (FocusBodyPending) FocusBodyNow();
         }
     }
 
@@ -98,6 +105,12 @@ public partial class MessageReader : UserControl
             s.AreBrowserAcceleratorKeysEnabled = false;
             s.IsBuiltInErrorPageEnabled = false;
             core.NavigationStarting += OnNavigationStarting;
+            core.NavigationCompleted += (_, e) =>
+            {
+                if (!e.IsSuccess) return; // blocked link clicks also complete (cancelled)
+                _documentReady = true;
+                if (FocusBodyPending) FocusBodyNow();
+            };
             core.NewWindowRequested += (_, e) =>
             {
                 e.Handled = true;
@@ -119,6 +132,7 @@ public partial class MessageReader : UserControl
                 _vm.StatusText = "O componente WebView2 não está disponível; as mensagens HTML serão exibidas como texto simples.";
             }
             UpdateBodyVisibility();
+            if (FocusBodyPending) FocusBodyNow();
         }
     }
 
@@ -173,14 +187,37 @@ public partial class MessageReader : UserControl
         _web!.CoreWebView2.Navigate(_currentDocumentUri);
     }
 
-    /// <summary>Moves keyboard focus to the message headers (start of the message for screen readers).</summary>
+    private bool FocusBodyPending => DateTime.UtcNow < _focusBodyUntil;
+
+    /// <summary>
+    /// Moves keyboard focus to the message body: the HTML view (once the document has loaded, so screen readers start
+    /// reading it in browse mode) or the plain-text box. Headers remain reachable with Shift+Tab.
+    /// </summary>
     public void FocusContent()
     {
-        Dispatcher.BeginInvoke(() =>
+        // The HTML may still be loading: keep the request for a few seconds and complete it on NavigationCompleted.
+        _focusBodyUntil = DateTime.UtcNow.AddSeconds(3);
+        Dispatcher.BeginInvoke(FocusBodyNow, System.Windows.Threading.DispatcherPriority.Input);
+    }
+
+    private void FocusBodyNow()
+    {
+        if (!FocusBodyPending) return;
+        if (WebHost.IsVisible && _web is not null && !_webFailed)
         {
-            if (SubjectBox.IsVisible) SubjectBox.Focus();
-            else if (PlainBody.IsVisible) PlainBody.Focus();
-        }, System.Windows.Threading.DispatcherPriority.Input);
+            if (!_documentReady) return; // NavigationCompleted will call again
+            _focusBodyUntil = default;
+            _web.Focus();
+            return;
+        }
+        if (_vm?.Reader.ShowHtml == true && !_webFailed) return; // HTML view still being created
+        _focusBodyUntil = default;
+        if (PlainBody.IsVisible)
+        {
+            PlainBody.Focus();
+            PlainBody.CaretIndex = 0;
+        }
+        else if (SubjectBox.IsVisible) SubjectBox.Focus();
     }
 
     private void AttachmentList_KeyDown(object sender, KeyEventArgs e)

@@ -17,6 +17,8 @@ O SwiftMail foi projetado para uso completo **somente pelo teclado** e com **lei
   o foco vai para o primeiro campo da etapa.
 - Erros de validação aparecem em texto (não só em cor) e são anunciados.
 - Autocompletar de endereços: setas navegam, Enter/Tab aceitam, Esc fecha; a sugestão atual é anunciada.
+- Ao abrir uma mensagem (Enter ou duplo clique) o foco vai direto para o corpo — a visualização HTML, assim que
+  termina de carregar (o NVDA começa a ler no modo de navegação), ou o texto simples. Shift+Tab volta aos cabeçalhos.
 - Leitor de mensagens: cabeçalhos em campos somente leitura navegáveis; corpo HTML no WebView2
   (o NVDA usa o modo de navegação do documento) ou, se preferir, sempre em texto simples
   (Configurações → Privacidade).
