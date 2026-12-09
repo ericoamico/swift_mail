@@ -165,8 +165,14 @@ public class XamlSmokeTests
                 var element = (DependencyObject)w.FindName(name);
                 Assert.False(string.IsNullOrWhiteSpace(System.Windows.Automation.AutomationProperties.GetName(element)), $"{name} sem nome acessível");
             }
-            vm.StopAutosave();
+            // Closing an untouched message must close the window (regression: Close() re-entered during Closing and crashed).
+            var closed = false;
+            w.Closed += (_, _) => closed = true;
+            w.ShowActivated = false;
+            w.Show();
             w.Close();
+            Pump();
+            Assert.True(closed, "A janela de composição não fechou");
         });
     }
 
@@ -185,6 +191,15 @@ public class XamlSmokeTests
             Assert.Equal(ShortcutService.Definitions.Count, vm.Shortcuts.Count);
             w.Close();
         });
+    }
+
+    /// <summary>Runs queued dispatcher work (e.g. a deferred Close) on the current STA thread.</summary>
+    private static void Pump()
+    {
+        var frame = new System.Windows.Threading.DispatcherFrame();
+        System.Windows.Threading.Dispatcher.CurrentDispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ApplicationIdle,
+            new Action(() => frame.Continue = false));
+        System.Windows.Threading.Dispatcher.PushFrame(frame);
     }
 
     private sealed class NullUi : IUiService

@@ -178,11 +178,18 @@ public partial class ComposeWindow : Window
         if (_closingConfirmed) { _vm.StopAutosave(); return; }
         e.Cancel = true;
         SyncBody();
-        if (await _vm.ConfirmCloseAsync())
+        bool close;
+        try { close = await _vm.ConfirmCloseAsync(); }
+        catch (Exception ex)
         {
-            _closingConfirmed = true;
-            Close();
+            _vm.Status = "Não foi possível salvar o rascunho: " + ex.Message;
+            return;
         }
+        if (!close) return;
+        _closingConfirmed = true;
+        // Close() may not be called while this Closing event is still running (the confirmation can finish synchronously):
+        // run it after the current close attempt has been cancelled and unwound.
+        Dispatcher.BeginInvoke(Close, System.Windows.Threading.DispatcherPriority.Normal);
     }
 }
 
