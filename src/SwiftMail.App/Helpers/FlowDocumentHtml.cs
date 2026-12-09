@@ -77,7 +77,7 @@ public static class FlowDocumentHtml
             case Hyperlink h:
                 var uri = h.NavigateUri;
                 var safe = uri is not null && uri.IsAbsoluteUri && uri.Scheme is "http" or "https" or "mailto";
-                if (safe) sb.Append("<a href=\"").Append(WebUtility.HtmlEncode(uri!.AbsoluteUri)).Append("\">");
+                if (safe) sb.Append("<a href=\"").Append(Escape(uri!.AbsoluteUri)).Append("\">");
                 foreach (var child in h.Inlines) WriteInline(sb, child);
                 if (safe) sb.Append("</a>");
                 break;
@@ -87,7 +87,26 @@ public static class FlowDocumentHtml
         for (var i = open.Count - 1; i >= 0; i--) sb.Append("</").Append(open[i]).Append('>');
     }
 
-    private static string Encode(string text) => WebUtility.HtmlEncode(text).Replace("\r\n", "<br>").Replace("\n", "<br>");
+    /// <summary>Escapes only the HTML-significant characters; the document is UTF-8, so accented text stays readable.</summary>
+    private static string Encode(string text) => Escape(text).Replace("\r\n", "<br>").Replace("\n", "<br>");
+
+    private static string Escape(string text)
+    {
+        var sb = new StringBuilder(text.Length);
+        foreach (var c in text)
+        {
+            sb.Append(c switch
+            {
+                '&' => "&amp;",
+                '<' => "&lt;",
+                '>' => "&gt;",
+                '"' => "&quot;",
+                '\u00A0' => "&nbsp;",
+                _ => c.ToString(),
+            });
+        }
+        return sb.ToString();
+    }
 
     public static FlowDocument FromPlainText(string text)
     {

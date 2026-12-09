@@ -18,6 +18,12 @@ if ! command -v dovecot >/dev/null || ! command -v postfix >/dev/null || [ ! -e 
   apt-get install -y -qq dovecot-imapd dovecot-lmtpd postfix openssl >/dev/null
 fi
 
+# The Dovecot configuration below uses the 2.3 syntax (Ubuntu 24.04). Dovecot 2.4 changed the format.
+case "$(dovecot --version)" in
+  2.3.*) ;;
+  *) echo "Dovecot $(dovecot --version) não suportado por este script (requer 2.3.x, ex.: Ubuntu 24.04)." >&2; exit 2 ;;
+esac
+
 mkdir -p "$ROOT"/{tls,mail}
 grep -q " $HOST" /etc/hosts || echo "127.0.0.1 $HOST" >> /etc/hosts
 

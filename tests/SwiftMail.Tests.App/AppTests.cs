@@ -74,7 +74,8 @@ public class ShortcutTests
             Assert.True(ShortcutService.TryParse("Ctrl+1", out var g));
             Assert.Equal(Key.D1, g!.Key);
             Assert.Equal(ModifierKeys.Control, g.Modifiers);
-            Assert.False(ShortcutService.TryParse("Ctrl+", out _));
+            Assert.False(ShortcutService.TryParse("Ctrl+Bobagem", out _));
+            Assert.False(ShortcutService.TryParse("", out _));
             Assert.False(ShortcutService.TryParse("bobagem", out _));
         });
     }
@@ -89,6 +90,7 @@ public class FlowDocumentHtmlTests
         {
             var doc = FlowDocumentHtml.FromHtml("<p>Olá <b>negrito</b> <i>itálico</i> <u>sub</u> <a href=\"https://example.com\">link</a></p><ul><li>um</li><li>dois</li></ul><blockquote><p>citação</p></blockquote>");
             var html = FlowDocumentHtml.ToHtml(doc);
+            Assert.Contains("Olá", html); // UTF-8 document: accents are not turned into entities
             Assert.Contains("<b>negrito</b>", html);
             Assert.Contains("<i>itálico</i>", html);
             Assert.Contains("<u>sub</u>", html);

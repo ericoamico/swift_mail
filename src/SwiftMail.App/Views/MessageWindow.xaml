@@ -3,6 +3,6 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="clr-namespace:SwiftMail.App.Controls"
         Title="{Binding Reader.Subject, StringFormat='{}{0} — SwiftMail'}" Width="860" Height="700" MinWidth="420" MinHeight="300"
-        Icon="/Resources/SwiftMail.png" WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+        Icon="pack://application:,,,/SwiftMail;component/Resources/SwiftMail.png" WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
     <controls:MessageReader x:Name="Reader" />
 </Window>

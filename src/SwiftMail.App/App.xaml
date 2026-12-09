@@ -6,7 +6,7 @@
     <Application.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis" />
         <helpers:InverseBoolConverter x:Key="InverseBool" />
-        <BitmapImage x:Key="SwiftMailIcon" UriSource="pack://application:,,,/Resources/SwiftMail.png" />
+        <BitmapImage x:Key="SwiftMailIcon" UriSource="pack://application:,,,/SwiftMail;component/Resources/SwiftMail.png" />
         <!-- Native controls are used everywhere so Windows themes and High Contrast are respected. -->
         <Style x:Key="FieldLabel" TargetType="Label">
             <Setter Property="Padding" Value="0,6,0,2" />

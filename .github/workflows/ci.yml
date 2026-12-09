@@ -40,7 +40,8 @@ jobs:
 
   integration:
     name: Integração IMAP/SMTP (Dovecot + Postfix)
-    runs-on: ubuntu-latest
+    # Dovecot 2.3 (Ubuntu 24.04): the test server configuration uses its syntax.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4

@@ -5,7 +5,7 @@
         xmlns:controls="clr-namespace:SwiftMail.App.Controls"
         xmlns:enums="clr-namespace:SwiftMail.Core.Enums;assembly=SwiftMail.Core"
         Title="SwiftMail" Width="1200" Height="760" MinWidth="640" MinHeight="420"
-        Icon="/Resources/SwiftMail.png"
+        Icon="pack://application:,,,/SwiftMail;component/Resources/SwiftMail.png"
         AutomationProperties.Name="SwiftMail">
     <DockPanel>
         <Menu DockPanel.Dock="Top" AutomationProperties.Name="Menu principal">
